@@ -4,7 +4,7 @@ select
     project_id,
     account_code,
     request_date,
-    cast({{ dbt.date_trunc('month', 'request_date') }} as date)  as spend_month,
+    cast({{ dbt.date_trunc('month', 'request_date') }} as date) as spend_month,
     approved_date,
     vendor,
     description,

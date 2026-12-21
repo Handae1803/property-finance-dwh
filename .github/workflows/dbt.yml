@@ -1,21 +1,72 @@
-name: dbt build
+name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  lint:
+    name: Lint SQL
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Load source data (the dbt templater compiles against it)
+        run: |
+          python scripts/generate_data.py
+          python scripts/load_raw.py
+      - run: sqlfluff lint models tests analyses --format github-annotation-native
+
+  build:
+    name: dbt build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
       - run: pip install -r requirements.txt
       - name: Generate and load source data
         run: |
           python scripts/generate_data.py
           python scripts/load_raw.py
-      - name: Build models and run tests
+      - name: Check source freshness
+        run: dbt source freshness --profiles-dir .
+      - name: Build models, snapshots and run all tests
         run: dbt build --profiles-dir .
+      - name: Build again to exercise the incremental model
+        run: dbt build --profiles-dir . --select fct_payments+
+      - name: Generate docs site
+        run: |
+          dbt docs generate --profiles-dir . --static
+          mkdir -p site && cp target/static_index.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  deploy-docs:
+    name: Publish dbt docs
+    if: github.ref == 'refs/heads/main'
+    needs: [lint, build]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

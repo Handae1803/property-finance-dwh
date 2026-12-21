@@ -1,101 +1,171 @@
 # Property Finance Data Warehouse
 
-An ELT data warehouse for a property management company that runs 7 residential buildings (1,508 apartments). It turns budget workbooks, spending requests and billing exports into a star schema and three finance reports: **budget vs. actual**, **monthly cash flow** and **receivable aging**, ready for Power BI.
+[![CI](https://github.com/Handae1803/property-finance-dwh/actions/workflows/dbt.yml/badge.svg)](https://github.com/Handae1803/property-finance-dwh/actions/workflows/dbt.yml)
+[![dbt docs](https://img.shields.io/badge/dbt%20docs-live-FF694B?logo=dbt&logoColor=white)](https://handae1803.github.io/property-finance-dwh/)
+![dbt](https://img.shields.io/badge/dbt-1.12-FF694B?logo=dbt&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-local-FFF000?logo=duckdb&logoColor=black)
+![Snowflake](https://img.shields.io/badge/Snowflake-target-29B5E8?logo=snowflake&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Built with **dbt**, **DuckDB** (local) and **Snowflake** (optional target). All data is synthetic.
+An ELT data warehouse for a property management company that runs **7 residential buildings (1,508 apartments)**. It turns budget workbooks, spending requests and billing exports into a tested star schema and three finance reports (**budget vs. actual**, **monthly cash flow** and **receivable aging**) that feed a Power BI dashboard.
+
+Built with **dbt** on **DuckDB** locally, with a **Snowflake** target that uses the same SQL. All data is synthetic.
+
+**[Browse the dbt docs and lineage graph →](https://handae1803.github.io/property-finance-dwh/)**
+
+## The problem
+
+The finance team tracked budgets in a workbook with one column per month. Building managers raised spending requests with codes typed by hand, and the billing system exported payments that sometimes appeared twice. Every month someone reconciled the three by hand to answer three questions:
+
+1. Which buildings and cost lines are over budget?
+2. How much cash came in and went out, per building, per month?
+3. Who owes money, and for how long?
+
+This project answers them from one tested model that refreshes in seconds.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A[Budget workbook<br/>Spend requests<br/>Billing exports] -->|generate_data.py| B[(CSV files)]
-    B -->|load_raw.py / COPY INTO| C[(raw schema)]
-    C --> D[staging<br/>clean, type, de-duplicate, unpivot]
-    D --> E[intermediate<br/>invoice payments]
-    E --> F[core: dimensions<br/>finance: facts + reports]
-    D --> F
-    F -->|export_for_powerbi.py| G[Power BI]
+    subgraph Sources
+        A1[Budget workbook]
+        A2[Spend requests]
+        A3[Billing exports]
+    end
+    Sources -->|load_raw.py / COPY INTO| R[(raw)]
+    R --> S[staging<br/>type · clean · dedupe · unpivot]
+    S --> I[intermediate<br/>invoice payments]
+    S --> SN[snapshots<br/>SCD2 project history]
+    S --> C[core<br/>conformed dimensions]
+    I --> F[finance<br/>facts + reports]
+    C --> F
+    F -->|export_for_powerbi.py| P[Power BI dashboard]
 ```
 
-| Layer | Models | What happens |
-| --- | --- | --- |
-| `raw` | 7 source tables | Files land as text, untouched |
-| `staging` | `stg_*` (views) | Types cast, hand-typed codes trimmed and upper-cased, duplicate payments removed, budget unpivoted from 12 month columns to rows |
-| `intermediate` | `int_invoice_payments` | Payments rolled up to each invoice as of the reporting date |
-| `core` | `dim_date`, `dim_project`, `dim_unit`, `dim_account` | Conformed dimensions |
-| `finance` | `fct_budget`, `fct_spend`, `fct_invoices` | Facts at their natural grain |
-| `finance` | `rpt_budget_vs_actual`, `rpt_cashflow_monthly`, `rpt_receivable_aging` | Report tables for Power BI |
+| Layer | Materialization | Models | What happens |
+| --- | --- | --- | --- |
+| `raw` | table | 7 sources | Files land as text, untouched, with a `_loaded_at` timestamp |
+| `staging` | view | `stg_*` | Cast types, trim and upper-case hand-typed codes, drop duplicate payments, unpivot the 12 budget month columns |
+| `intermediate` | view | `int_invoice_payments` | Roll payments up to each invoice as of the reporting date |
+| `snapshots` | snapshot | `snp_projects` | Type 2 history of building master data (fee per m², unit count) |
+| `core` | table | `dim_date`, `dim_project`, `dim_unit`, `dim_account` | Conformed dimensions, contract-enforced |
+| `finance` | table / incremental | `fct_budget`, `fct_spend`, `fct_invoices`, `fct_payments` | Facts at their natural grain, contract-enforced |
+| `finance` | table | `rpt_budget_vs_actual`, `rpt_cashflow_monthly`, `rpt_receivable_aging` | Report tables for the dashboard |
 
 ## Star schema
 
 ```mermaid
 erDiagram
+    dim_project ||--o{ dim_unit : project_id
     dim_project ||--o{ fct_budget : project_id
     dim_project ||--o{ fct_spend : project_id
     dim_project ||--o{ fct_invoices : project_id
-    dim_project ||--o{ dim_unit : project_id
+    dim_project ||--o{ fct_payments : project_id
     dim_unit ||--o{ fct_invoices : unit_id
+    fct_invoices ||--o{ fct_payments : invoice_id
     dim_account ||--o{ fct_budget : account_code
     dim_account ||--o{ fct_spend : account_code
     dim_account ||--o{ fct_invoices : account_code
     dim_date ||--o{ fct_budget : budget_month
     dim_date ||--o{ fct_spend : spend_month
     dim_date ||--o{ fct_invoices : billing_month
+    dim_date ||--o{ fct_payments : payment_month
 ```
 
-| Fact | Grain |
+| Fact | Grain | Notes |
+| --- | --- | --- |
+| `fct_budget` | project × account × month | Unpivoted from the workbook layout |
+| `fct_spend` | one approved spending request | Booked in the month requested |
+| `fct_invoices` | one invoice | Paid and outstanding amounts, days overdue, aging bucket |
+| `fct_payments` | one payment | Incremental, `delete+insert` with a 7-day lookback for late payments |
+
+## Engineering practices
+
+| Practice | Where |
 | --- | --- |
-| `fct_budget` | project × account × month |
-| `fct_spend` | one approved spending request |
-| `fct_invoices` | one invoice, with paid and outstanding amounts, days overdue and aging bucket |
+| **Model contracts**: column names and types enforced at build time | All `dim_*` and `fct_*` models |
+| **Unit tests**: business rules tested on hand-written inputs | Aging bucket boundaries, budget status thresholds, payment de-duplication |
+| **Data tests**: 54 tests, `unique`, `not_null`, `relationships`, `accepted_values` plus custom generic tests `non_negative` and `unique_combination` | Every layer |
+| **Singular tests**: spending reconciles to the budget report; no invoice paid above its billed amount | `tests/` |
+| **Incremental model** with a lookback window for late-arriving data | `fct_payments` |
+| **Snapshot (SCD Type 2)** on building master data | `snapshots/snp_projects.yml` |
+| **Source freshness**: warn after 24 h, error after 72 h | `models/staging/_sources.yml` |
+| **Exposure**: the Power BI dashboard is declared, so its upstream lineage shows in the docs | `models/exposures.yml` |
+| **Linting**: SQLFluff with the dbt templater, in CI and as a pre-commit hook | `.sqlfluff`, `.pre-commit-config.yaml` |
+| **CI/CD**: lint, freshness, full build, a second incremental run, then publish the docs site to GitHub Pages | `.github/workflows/dbt.yml` |
+| **Cross-database SQL**: `dbt.date_trunc`, `dbt.datediff`, `dbt.dateadd`, `dbt.date_spine`, so the same models run on DuckDB and Snowflake | All models |
 
-## Data quality
+The source data includes the problems a real finance team's exports have: account codes typed with spaces and in lower case, statuses in mixed case, the same payment exported twice, and a budget stored one column per month. The reconciliation test caught a real bug while building this: spending requests dated after the reporting date.
 
-55 dbt tests run on every build, in CI too:
-
-- `unique`, `not_null`, `relationships` and `accepted_values` on keys and status columns
-- custom generic tests: `non_negative` and `unique_combination` (grain checks on facts and reports)
-- singular tests: approved spending reconciles to the budget report, and no invoice is paid above its billed amount after de-duplication
-
-The source data includes the problems a real finance team's exports have: account codes typed with spaces and lower case, statuses in mixed case, the same payment exported twice, and a budget stored one column per month. The reconciliation test caught a real bug while building this: spending requests dated after the reporting date.
-
-## Business logic
+## Business rules
 
 - **Revenue actual** = amount billed in the month. **Expense actual** = approved spending requested in the month.
-- **Budget status**: an expense over 105% of budget is *Over budget*; revenue under 95% of target is *Below target*.
-- **Cash flow**: cash in = payments received; cash out = approved spending by approval month; running total per project.
-- **Aging** as of `var('as_of_date')` (default 2026-12-15): Not due, 1-30, 31-90 and over 90 days past due.
+- **Budget status**: an expense above 105% of budget is *Over budget*; revenue below 95% of target is *Below target*; anything else is *On track*.
+- **Cash flow**: cash in = payments received; cash out = approved spending by approval month; running total per building.
+- **Aging** as of `var('as_of_date')` (default 2026-12-15): *Not due*, *1-30*, *31-90* and *Over 90 days* past due.
+
+## Sample output
+
+FY2026 to 15 December, all 7 buildings (VND billion):
+
+| | Budget | Actual |
+| --- | ---: | ---: |
+| Revenue | 35.69 | 33.84 |
+| Expense | 30.65 | 29.44 |
+
+Data volume: 1,508 apartments, 53k invoices, 50k payments, 2.7k spending requests.
 
 ## Run it
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
 
-python scripts/generate_data.py   # synthetic CSVs in data/raw
-python scripts/load_raw.py        # load into warehouse.duckdb, schema raw
-dbt build --profiles-dir .        # 18 models + 55 tests
-dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .
-
-python scripts/export_for_powerbi.py   # CSVs in exports/ for Power BI
+make data      # generate synthetic exports and load the raw schema
+make build     # snapshot, 19 models, 54 data tests, 3 unit tests
+make lint      # SQLFluff
+make docs      # docs site with the lineage graph
+make export    # CSVs in exports/ for Power BI
 ```
 
-Change the reporting date: `dbt build --profiles-dir . --vars "as_of_date: '2026-06-30'"`.
+Without `make`, run the commands listed in the [Makefile](Makefile). Change the reporting date with `dbt build --profiles-dir . --vars "as_of_date: '2026-06-30'"`.
 
 ### Snowflake
 
-1. `pip install dbt-snowflake`
-2. Run `scripts/snowflake_load.sql` (upload the CSVs with `PUT` first).
+1. `pip install dbt-snowflake~=1.12.0`
+2. Upload the CSVs and run [`scripts/snowflake_load.sql`](scripts/snowflake_load.sql).
 3. Set `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, `SNOWFLAKE_PASSWORD` (and optionally role, warehouse, database).
 4. `dbt build --profiles-dir . --target snowflake`
 
-The models use dbt's cross-database macros (`date_trunc`, `datediff`, `date_spine`), so the same SQL runs on both.
-
 ## Power BI
 
-Load the CSVs from `exports/` and relate the facts and reports to `dim_project` (`project_id`), `dim_account` (`account_code`) and `dim_date` (`date_day`). Suggested pages:
+Load the CSVs from `exports/` and relate facts and reports to `dim_project` (`project_id`), `dim_account` (`account_code`) and `dim_date` (`date_day` / `month_start`).
 
-1. **Budget vs. actual**: variance by project and account group, highlighted by `budget_status`
-2. **Cash flow**: monthly cash in, cash out and cumulative net cash per project
-3. **Receivables**: outstanding amount by aging bucket and project
+| Page | Source | Shows |
+| --- | --- | --- |
+| Budget vs. actual | `rpt_budget_vs_actual` | Variance by building and account group, colored by `budget_status` |
+| Cash flow | `rpt_cashflow_monthly` | Monthly cash in, cash out and cumulative net cash per building |
+| Receivables | `rpt_receivable_aging`, `fct_invoices` | Outstanding amount by aging bucket; top overdue apartments |
+
+## Project structure
+
+```
+├── .github/workflows/dbt.yml   CI: lint → build → publish docs
+├── analyses/                   ad hoc SQL (top overdue apartments)
+├── macros/                     clean_code, schema naming, custom generic tests
+├── models/
+│   ├── staging/                stg_* views, sources, freshness, unit tests
+│   ├── intermediate/           int_invoice_payments
+│   ├── marts/core/             dimensions (contracts)
+│   ├── marts/finance/          facts, reports, unit tests
+│   ├── docs.md                 shared doc blocks for business rules
+│   └── exposures.yml           Power BI dashboard
+├── snapshots/                  snp_projects (SCD2)
+├── scripts/                    generate, load, export, Snowflake DDL
+└── tests/                      singular reconciliation tests
+```
+
+## License
+
+[MIT](LICENSE)

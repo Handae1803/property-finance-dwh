@@ -1,0 +1,12 @@
+snapshots:
+  - name: snp_projects
+    description: >
+      Type 2 history of each building's master data. A new row is written whenever
+      the unit count or the management fee per m2 changes, so fees can be reported
+      as they were at any point in time.
+    relation: ref('stg_projects')
+    config:
+      schema: snapshots
+      unique_key: project_id
+      strategy: check
+      check_cols: [project_name, total_units, mgmt_fee_per_m2]

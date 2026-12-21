@@ -1,32 +1,49 @@
 name: property_finance
-version: "1.0.0"
+version: "1.1.0"
 config-version: 2
 profile: property_finance
+require-dbt-version: [">=1.9.0", "<2.0.0"]
 
 model-paths: ["models"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
+snapshot-paths: ["snapshots"]
 analysis-paths: ["analyses"]
 target-path: "target"
-clean-targets: ["target", "dbt_packages"]
+clean-targets: ["target", "dbt_packages", "logs"]
 
 vars:
   # Reporting date for receivable aging; the synthetic data runs to mid-December 2026.
   as_of_date: "2026-12-15"
   start_date: "2025-01-01"
   end_date: "2027-01-01"
+  # fct_payments reprocesses this many days on each incremental run (late-arriving payments).
+  payment_lookback_days: 7
 
 models:
   property_finance:
+    +persist_docs: {relation: true, columns: true}
     staging:
       +materialized: view
       +schema: staging
+      +tags: ["staging"]
+      +docs: {node_color: "#8FAADC"}
     intermediate:
       +materialized: view
       +schema: intermediate
+      +tags: ["intermediate"]
+      +docs: {node_color: "#A9D18E"}
     marts:
       +materialized: table
+      +docs: {node_color: "#F4B183"}
       core:
         +schema: core
+        +tags: ["core"]
       finance:
         +schema: finance
+        +tags: ["finance"]
+
+data_tests:
+  property_finance:
+    +severity: error
+    +store_failures: false

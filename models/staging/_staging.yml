@@ -59,3 +59,18 @@ models:
       - name: invoice_id
         data_tests:
           - relationships: {arguments: {to: ref('stg_invoices'), field: invoice_id}}
+
+unit_tests:
+  - name: stg_payments_drops_duplicate_exports
+    description: The billing export sometimes contains the same payment twice; staging keeps one row.
+    model: stg_payments
+    given:
+      - input: source('raw', 'payments')
+        rows:
+          - {payment_id: "PAY-1", invoice_id: "INV-1", payment_date: "2026-03-05", amount: "500000", method: " Bank_Transfer ", _loaded_at: "2026-03-06 01:00:00"}
+          - {payment_id: "PAY-1 ", invoice_id: "INV-1", payment_date: "2026-03-05", amount: "500000", method: "bank_transfer", _loaded_at: "2026-03-06 02:00:00"}
+          - {payment_id: "PAY-2", invoice_id: "INV-2", payment_date: "2026-03-07", amount: "250000", method: "CASH", _loaded_at: "2026-03-08 01:00:00"}
+    expect:
+      rows:
+        - {payment_id: PAY-1, invoice_id: INV-1, amount: 500000, method: bank_transfer}
+        - {payment_id: PAY-2, invoice_id: INV-2, amount: 250000, method: cash}

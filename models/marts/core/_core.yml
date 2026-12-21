@@ -2,27 +2,81 @@ version: 2
 
 models:
   - name: dim_date
-    description: Calendar from var('start_date') to var('end_date').
+    description: Calendar, one row per day from var('start_date') to var('end_date').
+    config:
+      contract: {enforced: true}
     columns:
       - name: date_day
-        data_tests: [unique, not_null]
+        data_type: date
+        description: Calendar day. Primary key.
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique]
+      - name: month_start
+        data_type: date
+        description: First day of the month; joins to the month columns of the facts.
+      - {name: year, data_type: integer}
+      - {name: quarter, data_type: integer}
+      - {name: month, data_type: integer}
+      - {name: day_of_month, data_type: integer}
+
   - name: dim_project
-    description: Residential buildings under management, with total floor area.
+    description: Residential buildings under management, with total sellable floor area.
+    config:
+      contract: {enforced: true}
     columns:
       - name: project_id
-        data_tests: [unique, not_null]
+        data_type: varchar
+        description: Short building code, e.g. SUN. Primary key.
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique]
+      - {name: project_name, data_type: varchar, description: Building name.}
+      - {name: district, data_type: varchar}
+      - {name: city, data_type: varchar}
+      - {name: handover_date, data_type: date, description: Date the building was handed over to management.}
       - name: total_units
+        data_type: integer
+        description: Number of apartments in the building.
         data_tests: [not_null, non_negative]
+      - {name: mgmt_fee_per_m2, data_type: "decimal(18,2)", description: Monthly management fee per m2 (VND).}
+      - {name: total_area_m2, data_type: "decimal(18,1)", description: Sum of apartment areas.}
+
   - name: dim_unit
-    description: Apartments.
+    description: Apartments, one row per unit.
+    config:
+      contract: {enforced: true}
     columns:
       - name: unit_id
-        data_tests: [unique, not_null]
+        data_type: varchar
+        description: Apartment code, unique across buildings. Primary key.
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique]
       - name: project_id
+        data_type: varchar
+        description: Building the apartment belongs to.
         data_tests:
           - relationships: {arguments: {to: ref('dim_project'), field: project_id}}
+      - {name: block, data_type: varchar}
+      - {name: floor, data_type: integer}
+      - {name: unit_no, data_type: integer}
+      - {name: area_m2, data_type: "decimal(10,1)", description: Floor area used for the management fee.}
+      - {name: unit_type, data_type: varchar, description: 1BR, 2BR or 3BR.}
+
   - name: dim_account
-    description: Chart of accounts. cash_sign is +1 for revenue and -1 for expense.
+    description: Chart of accounts used in budgets, spending and billing.
+    config:
+      contract: {enforced: true}
     columns:
       - name: account_code
-        data_tests: [unique, not_null]
+        data_type: varchar
+        description: R1xx for revenue, E2xx-E6xx for expense. Primary key.
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique]
+      - {name: account_name, data_type: varchar}
+      - name: account_type
+        data_type: varchar
+        data_tests:
+          - accepted_values: {arguments: {values: ['revenue', 'expense']}}
+      - {name: account_group, data_type: varchar, description: Reporting group used on the dashboard.}
+      - name: cash_sign
+        data_type: integer
+        description: +1 for revenue, -1 for expense.
