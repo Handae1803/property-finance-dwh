@@ -1,0 +1,22 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Files exported from the budget workbook and the billing system, loaded as text by scripts/load_raw.py.
+    schema: raw
+    loaded_at_field: _loaded_at
+    tables:
+      - name: projects
+        description: One row per residential building under management.
+      - name: units
+        description: One row per apartment.
+      - name: accounts
+        description: Chart of accounts used in budgets and spending.
+      - name: budget_lines
+        description: Approved budget, one wide row per project, fiscal year and account (columns m01-m12).
+      - name: spend_requests
+        description: Spending requests raised by building managers, with approval status.
+      - name: invoices
+        description: Monthly fee invoices per apartment (management and parking).
+      - name: payments
+        description: Payments received against invoices. The export sometimes contains the same payment twice.

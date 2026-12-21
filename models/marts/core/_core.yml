@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar from var('start_date') to var('end_date').
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+  - name: dim_project
+    description: Residential buildings under management, with total floor area.
+    columns:
+      - name: project_id
+        data_tests: [unique, not_null]
+      - name: total_units
+        data_tests: [not_null, non_negative]
+  - name: dim_unit
+    description: Apartments.
+    columns:
+      - name: unit_id
+        data_tests: [unique, not_null]
+      - name: project_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_project'), field: project_id}}
+  - name: dim_account
+    description: Chart of accounts. cash_sign is +1 for revenue and -1 for expense.
+    columns:
+      - name: account_code
+        data_tests: [unique, not_null]

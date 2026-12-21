@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: stg_projects
+    columns:
+      - name: project_id
+        data_tests: [unique, not_null]
+  - name: stg_units
+    columns:
+      - name: unit_id
+        data_tests: [unique, not_null]
+      - name: project_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_projects'), field: project_id}}
+  - name: stg_accounts
+    columns:
+      - name: account_code
+        data_tests: [unique, not_null]
+      - name: account_type
+        data_tests:
+          - accepted_values: {arguments: {values: ['revenue', 'expense']}}
+  - name: stg_budget_lines
+    description: One row per project, account and month of the approved budget.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [project_id, account_code, budget_month]}
+    columns:
+      - name: account_code
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_accounts'), field: account_code}}
+      - name: status
+        data_tests:
+          - accepted_values: {arguments: {values: ['approved']}}
+  - name: stg_spend_requests
+    columns:
+      - name: request_id
+        data_tests: [unique, not_null]
+      - name: account_code
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_accounts'), field: account_code}}
+      - name: status
+        data_tests:
+          - accepted_values: {arguments: {values: ['approved', 'rejected', 'pending']}}
+      - name: amount
+        data_tests: [non_negative]
+  - name: stg_invoices
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: unit_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_units'), field: unit_id}}
+      - name: account_code
+        data_tests: [not_null]
+  - name: stg_payments
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: invoice_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_invoices'), field: invoice_id}}

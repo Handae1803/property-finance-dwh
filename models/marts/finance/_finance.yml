@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: fct_budget
+    description: Approved budget. Grain is project x account x month.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [project_id, account_code, budget_month]}
+    columns:
+      - name: project_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_project'), field: project_id}}
+      - name: account_code
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_account'), field: account_code}}
+      - name: budget_amount
+        data_tests: [not_null, non_negative]
+
+  - name: fct_spend
+    description: Approved spending requests, booked in the month they were requested.
+    columns:
+      - name: request_id
+        data_tests: [unique, not_null]
+      - name: project_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_project'), field: project_id}}
+      - name: account_code
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_account'), field: account_code}}
+      - name: approved_date
+        data_tests: [not_null]
+      - name: amount
+        data_tests: [non_negative]
+
+  - name: fct_invoices
+    description: Invoices with payment position and aging as of var('as_of_date').
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: unit_id
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_unit'), field: unit_id}}
+      - name: aging_bucket
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['Paid', 'Not due', '1-30 days', '31-90 days', 'Over 90 days']}
+      - name: outstanding_amount
+        data_tests: [non_negative]
+
+  - name: rpt_budget_vs_actual
+    description: >
+      Budget vs. actual by project, account and month. Revenue actual is the amount billed;
+      expense actual is approved spending. Feeds the Power BI budget dashboard.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [project_id, account_code, month_start]}
+    columns:
+      - name: budget_status
+        data_tests:
+          - accepted_values: {arguments: {values: ['Over budget', 'Below target', 'On track']}}
+
+  - name: rpt_cashflow_monthly
+    description: Cash in (payments) and cash out (approved spending) by project and month, with a running total.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [project_id, month_start]}
+
+  - name: rpt_receivable_aging
+    description: Outstanding receivables by project and aging bucket as of var('as_of_date').
