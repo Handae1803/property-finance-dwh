@@ -96,6 +96,12 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: ['Paid', 'Not due', '1-30 days', '31-90 days', 'Over 90 days']}
+      - {name: unit_unpaid_months, data_type: integer, description: Fee months the apartment still owes in total.}
+      - name: months_owed_band
+        data_type: varchar
+        description: The hub's debtor aging, by months owed per apartment.
+        data_tests:
+          - accepted_values: {arguments: {values: ['No debt', '1-3 months', '4-6 months', 'Over 6 months']}}
 
   - name: fct_fee_periods
     description: >

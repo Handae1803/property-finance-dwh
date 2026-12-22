@@ -1,0 +1,59 @@
+table 'Fee Lines'
+	lineageTag: 66d1a0dd-2be3-14c3-4d44-cf8053bc2702
+
+	/// Unpaid balance by fee line (management fee, car or motorbike parking).
+	measure 'Outstanding by Fee' = VAR x = SUM ( 'Fee Lines'[Fee Remaining Value] ) RETURN IF ( x <> 0, x )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: af4981c7-4dab-d203-fbbe-19fc2f6308a6
+
+	column 'Fee Line ID'
+		dataType: string
+		isHidden
+		lineageTag: 4d3a641d-82c2-74b9-5e1b-272d05f92acf
+		summarizeBy: none
+		sourceColumn: Fee Line ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Debt ID'
+		dataType: string
+		isHidden
+		lineageTag: 9a6f90b9-428a-be84-bd67-787052b11a51
+		summarizeBy: none
+		sourceColumn: Debt ID
+
+		annotation SummarizationSetBy = User
+
+	column Code
+		dataType: string
+		isHidden
+		lineageTag: 3c30b6e0-7be9-4ef1-a846-fd2def9e32c6
+		summarizeBy: none
+		sourceColumn: Code
+
+		annotation SummarizationSetBy = User
+
+	column 'Fee Remaining Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: f68c666d-253f-e7ff-1e24-14fdc354edcd
+		summarizeBy: none
+		sourceColumn: Fee Remaining Value
+
+		annotation SummarizationSetBy = User
+
+	partition 'Fee Lines' = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "fct_billing.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"debt_fee_id", "debt_id", "budget_code", "remaining"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"debt_fee_id", type text}, {"debt_id", type text}, {"budget_code", type text}, {"remaining", type number}}, "en-US"),
+					Renamed = Table.RenameColumns(Typed, {{"debt_fee_id", "Fee Line ID"}, {"debt_id", "Debt ID"}, {"budget_code", "Code"}, {"remaining", "Fee Remaining Value"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

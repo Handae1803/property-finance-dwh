@@ -3,9 +3,9 @@
   "name": "1f1978db0ff46f27a137",
   "position": {
     "x": 1112,
-    "y": 554.0,
+    "y": 556.0,
     "z": 1300,
-    "height": 326.0,
+    "height": 324.0,
     "width": 468,
     "tabOrder": 1300
   },
@@ -95,6 +95,66 @@
         ],
         "isDefaultSort": true
       }
+    },
+    "objects": {
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "159D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Project.Building"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "88D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Cash Flow.Cash In m"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "88D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Cash Flow.Cash Out m"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "88D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Cash Flow.Net Cash Flow m"
+          }
+        }
+      ]
     },
     "visualContainerObjects": {
       "title": [

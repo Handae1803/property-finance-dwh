@@ -16,7 +16,7 @@ import duckdb
 
 TABLES = [
     "core.dim_date", "core.dim_project", "core.dim_unit", "core.dim_budget_code",
-    "finance.fct_receivables", "finance.fct_fee_periods",
+    "finance.fct_receivables", "finance.fct_billing", "finance.fct_fee_periods",
     "finance.rpt_budget_vs_actual", "finance.rpt_cashflow_monthly",
 ]
 

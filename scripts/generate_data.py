@@ -25,7 +25,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 YEARS = [2025, 2026]
-AS_OF = date(2026, 12, 15)
+AS_OF = date(2026, 12, 31)
+DEBT_START = date(2024, 7, 1)   # billing history starts before the reporting window, so arrears carry in
 FORECAST_TO = date(2027, 6, 1)
 
 PROJECTS = [
@@ -175,7 +176,8 @@ def main():
                     cars = 1 if rng.random() < {"1BR": 0.25, "2BR": 0.45, "3BR": 0.7}[utype] else 0
                     unit_rows.append([code, pid, block, fl, n, area, utype])
                     units[code] = {"pid": pid, "area": area, "cars": cars, "motos": rng.choice([1, 1, 2, 2, 2, 3]),
-                                   "payer": rng.random(), "prepay": rng.random() < 0.08}
+                                   "payer": rng.random(), "prepay": rng.random() < 0.08,
+                                   "cycle": rng.randint(3, 8), "offset": rng.randint(0, 7)}
                     count += 1
         project_rows.append([pid, name, district, "Ho Chi Minh City", handover, count, fee])
     write(out / "projects.csv",
@@ -275,11 +277,11 @@ def main():
                 continue
             actual = t[m - 1] * rng.uniform(0.82, 1.1) * (rng.uniform(1.2, 1.6) if rng.random() < 0.05 else 1)
             parts = rng.choice([1, 1, 2, 3]) if actual > 20e6 else 1
-            recent = (AS_OF - month).days < 40
+            recent = month == date(AS_OF.year, AS_OF.month, 1)
             for _ in range(parts):
                 sno += 1
                 status = rng.choices(["Approved", "Pending", "Rejected", "Deleted"],
-                                     [70, 25, 3, 2] if recent else [94, 0, 4, 2])[0]
+                                     [91, 3, 4, 2] if recent else [94, 0, 4, 2])[0]
                 created = datetime(year, m, rng.randint(1, 26), rng.randint(8, 17), rng.choice([0, 15, 30, 45]))
                 if created.date() > AS_OF:
                     created = datetime(AS_OF.year, AS_OF.month, AS_OF.day, 9, 0)
@@ -299,25 +301,25 @@ def main():
     last_month = date(AS_OF.year, AS_OF.month, 1)
     for code, u in units.items():
         pid, payer = u["pid"], u["payer"]
-        for month in months(date(YEARS[0], 1, 1), last_month):
+        for idx, month in enumerate(months(DEBT_START, last_month)):
             fees = [(FEE_MGMT, money(u["area"] * fee_rate[pid] * (1.04 if month.year == 2026 else 1.0)))]
             if u["cars"]:
                 fees.append((FEE_CAR, u["cars"] * CAR_FEE))
             fees.append((FEE_MOTO, u["motos"] * MOTO_FEE))
             receivable = sum(a for _, a in fees)
             receivable_by[(pid, month)] = receivable_by.get((pid, month), 0) + receivable
-            # Prepayers pay a quarter in advance; most pay within 0-3 months; slow payers late; a few never.
+            # Prepayers pay a quarter in advance; most pay within 0-3 months; slow payers let arrears build
+            # up and clear them in one payment every few months (debt collection); about 1% never pay.
             if u["prepay"]:
                 lag = -((month.month - 1) % 3)
-            elif payer < 0.04:
+            elif payer < 0.012:
                 lag = None
-            elif payer < 0.12:
-                lag = rng.choice([3, 4, 6, 9, None])
+            elif payer < 0.10:
+                wait = (u["offset"] - idx - 1) % u["cycle"] + 1   # months to the next settlement
+                lag = wait
             else:
-                lag = rng.choices([0, 1, 2, 3], [55, 30, 10, 5])[0]
+                lag = rng.choices([0, 1, 2, 3], [60, 28, 9, 3])[0]
             pay_month = add_months(month, lag) if lag is not None else None
-            if pay_month and pay_month == last_month and lag >= 0 and rng.random() < 0.5:
-                pay_month = None                         # this month's payment not received yet
             collected = receivable if pay_month and pay_month <= last_month else 0
             if collected:
                 key = (pid, pay_month, month)
@@ -353,7 +355,7 @@ def main():
     period_rows = []
     for pid, *_ in PROJECTS:
         opening = 0
-        for month in months(date(YEARS[0], 1, 1), last_month):
+        for month in months(DEBT_START, last_month):
             receivable = receivable_by.get((pid, month), 0)
             collected_in_month = sum(a for (p, pm, fm), a in paid_in.items() if p == pid and pm == month and fm <= month)
             prepaid_applied = sum(a for (p, pm, fm), a in paid_in.items() if p == pid and fm == month and pm < month)

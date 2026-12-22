@@ -3,9 +3,9 @@
   "name": "bff3ebb71008a664f38b",
   "position": {
     "x": 972,
-    "y": 554.0,
+    "y": 556.0,
     "z": 1400,
-    "height": 326.0,
+    "height": 324.0,
     "width": 608,
     "tabOrder": 1400
   },
@@ -110,6 +110,80 @@
         ],
         "isDefaultSort": true
       }
+    },
+    "objects": {
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "175D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Project.Building"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "97D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Budget vs Actual.Revenue m"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "97D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Budget vs Actual.Expense m"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "97D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Budget vs Actual.Net Surplus m"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "97D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Receivables.Collection Rate"
+          }
+        }
+      ]
     },
     "visualContainerObjects": {
       "title": [

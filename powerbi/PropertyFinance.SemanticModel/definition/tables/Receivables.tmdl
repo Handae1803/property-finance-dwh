@@ -61,6 +61,12 @@ table Receivables
 		displayFolder: Receivables
 		lineageTag: c896306a-5d48-567d-a361-af74e72cdbb4
 
+	/// Fees paid before their fee month.
+	measure 'Prepaid' = CALCULATE ( [Collected], Receivables[Is Prepaid] = "true" )
+		formatString: #,0
+		displayFolder: Collection
+		lineageTag: 6b32386e-38b9-1f0c-255f-b013d0ed2990
+
 	/// Target collection rate (95%).
 	measure 'Collection Target' = 0.95
 		formatString: 0.0%
@@ -195,6 +201,24 @@ table Receivables
 
 		annotation SummarizationSetBy = User
 
+	column 'Is Prepaid'
+		dataType: string
+		isHidden
+		lineageTag: 92ec39e5-fc5e-7c80-e539-5fa209f27b54
+		summarizeBy: none
+		sourceColumn: Is Prepaid
+
+		annotation SummarizationSetBy = User
+
+	column 'Months Owed Band'
+		dataType: string
+		lineageTag: 083779fb-4d1b-ef53-4d40-3375cd69d55a
+		summarizeBy: none
+		sourceColumn: Months Owed Band
+		sortByColumn: 'Months Owed Order'
+
+		annotation SummarizationSetBy = User
+
 	column 'Aging Order'
 		dataType: int64
 		isHidden
@@ -205,16 +229,27 @@ table Receivables
 
 		annotation SummarizationSetBy = User
 
+	column 'Months Owed Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: df437150-5139-dd6f-e3d7-2118b3832d8f
+		summarizeBy: none
+		sourceColumn: Months Owed Order
+
+		annotation SummarizationSetBy = User
+
 	partition Receivables = m
 		mode: import
 		source =
 				let
 					Source = Csv.Document(File.Contents(DataFolder & "fct_receivables.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-					Selected = Table.SelectColumns(Headers, {"debt_id", "project_id", "unit_id", "fee_month", "due_date", "receivable", "collected", "remaining", "days_overdue", "aging_bucket"}),
-					Typed = Table.TransformColumnTypes(Selected, {{"debt_id", type text}, {"project_id", type text}, {"unit_id", type text}, {"fee_month", type date}, {"due_date", type date}, {"receivable", type number}, {"collected", type number}, {"remaining", type number}, {"days_overdue", Int64.Type}, {"aging_bucket", type text}}, "en-US"),
+					Selected = Table.SelectColumns(Headers, {"debt_id", "project_id", "unit_id", "fee_month", "due_date", "receivable", "collected", "remaining", "days_overdue", "aging_bucket", "is_prepaid", "months_owed_band"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"debt_id", type text}, {"project_id", type text}, {"unit_id", type text}, {"fee_month", type date}, {"due_date", type date}, {"receivable", type number}, {"collected", type number}, {"remaining", type number}, {"days_overdue", Int64.Type}, {"aging_bucket", type text}, {"is_prepaid", type text}, {"months_owed_band", type text}}, "en-US"),
 					Added0 = Table.AddColumn(Typed, "Aging Order", each List.PositionOf({"Paid", "Not due", "1-30 days", "31-90 days", "Over 90 days"}, [aging_bucket]), Int64.Type),
-					Renamed = Table.RenameColumns(Added0, {{"debt_id", "Debt ID"}, {"project_id", "Project ID"}, {"unit_id", "Unit"}, {"fee_month", "Fee Month"}, {"due_date", "Due Date"}, {"receivable", "Billed Value"}, {"collected", "Collected Value"}, {"remaining", "Remaining Value"}, {"days_overdue", "Days Overdue"}, {"aging_bucket", "Aging Bucket"}})
+					Added1 = Table.AddColumn(Added0, "Months Owed Order", each List.PositionOf({"No debt", "1-3 months", "4-6 months", "Over 6 months"}, [months_owed_band]), Int64.Type),
+					Renamed = Table.RenameColumns(Added1, {{"debt_id", "Debt ID"}, {"project_id", "Project ID"}, {"unit_id", "Unit"}, {"fee_month", "Fee Month"}, {"due_date", "Due Date"}, {"receivable", "Billed Value"}, {"collected", "Collected Value"}, {"remaining", "Remaining Value"}, {"days_overdue", "Days Overdue"}, {"aging_bucket", "Aging Bucket"}, {"is_prepaid", "Is Prepaid"}, {"months_owed_band", "Months Owed Band"}})
 				in
 					Renamed
 

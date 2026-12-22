@@ -79,4 +79,6 @@ select
 from joined as j
 inner join {{ ref('dim_project') }} as p on j.project_id = p.project_id
 inner join {{ ref('dim_budget_code') }} as c on j.budget_code = c.budget_code
-where j.month_start <= cast('{{ var("as_of_date") }}' as date)
+where
+    j.month_start >= cast('{{ var("report_start") }}' as date)
+    and j.month_start <= cast('{{ var("as_of_date") }}' as date)

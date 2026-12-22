@@ -92,7 +92,7 @@ erDiagram
 | --- | --- |
 | **Model contracts**: column names and types enforced at build time | All `dim_*` and the main `fct_*` models |
 | **Unit tests**: business rules tested on hand-written inputs | Month unpivot and approved-only filter, soft-deleted re-imports, aging boundaries, revenue vs. expense budget flags |
-| **Data tests**: 59 generic tests, `unique`, `not_null`, `relationships`, `accepted_values` plus custom `non_negative` and `unique_combination` | Every layer |
+| **Data tests**: 60 generic tests, `unique`, `not_null`, `relationships`, `accepted_values` plus custom `non_negative` and `unique_combination` | Every layer |
 | **Singular tests**: the hub's monthly roll-forward agrees with the apartment-level debts; fee lines add up to each debt; spending reconciles to the budget report | `tests/` |
 | **Incremental model** with a lookback window for late approvals | `fct_spend` |
 | **Snapshot (SCD Type 2)** on building master data | `snapshots/snp_projects.yml` |
@@ -110,19 +110,19 @@ The source data has the problems real hub exports have: codes typed with spaces 
 - **Revenue actual** = fees billed for the month (from the debt fee lines). **Expense actual** = approved spending for the month.
 - **Budget status**: an expense code above 105% of budget is *Over budget*; a revenue code below 95% of target is *Below target*; anything else is *On track*.
 - **Cash flow**: cash in = fees collected in the month (prepayments included); cash out = approved spending; forecast from the hub's cash-flow plan.
-- **Receivables**: fees fall due on the 15th of the fee month and are aged on `var('as_of_date')` (default 2026-12-15): *Not due*, *1-30*, *31-90*, *Over 90 days*.
+- **Receivables**: fees fall due on the 15th of the fee month and are aged on `var('as_of_date')` (default 2026-12-31): *Not due*, *1-30*, *31-90*, *Over 90 days*. As on the hub, each apartment is also banded by the number of fee months it still owes: *1-3*, *4-6*, *over 6 months*.
 - **Collection rate** = collected ÷ billed for the fee months in view.
 
 ## Sample output
 
-FY2026 to 15 December, all 7 buildings (VND billion):
+FY2026, all 7 buildings (VND billion):
 
 | | Budget | Actual |
 | --- | ---: | ---: |
-| Revenue | 40.71 | 39.71 |
-| Expense | 37.75 | 33.68 |
+| Revenue | 40.37 | 39.37 |
+| Expense | 37.43 | 33.99 |
 
-Collection rate: 94.9% of 2025 billing, 84.0% of 2026 billing so far. Data volume: 1,508 apartments, 518 budget lines, 4.8k spending requests, 36.5k apartment-month debts with 90.7k fee lines.
+Collection rate: 98.8% of 2025 billing, 92.6% of 2026 billing so far; 3.63 bn outstanding, of which 1.31 bn sits with 26 apartments that owe more than 6 months. Billing history starts in July 2024, so arrears carry into the reporting window. Data volume: 1,508 apartments, 449 budget lines, 4.8k spending requests, 45.2k apartment-month debts with 113k fee lines.
 
 ## Run it
 
@@ -132,7 +132,7 @@ source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 
 make data      # generate synthetic hub tables and load the raw schema
-make build     # seeds, snapshot, 24 models, 62 data tests, 4 unit tests
+make build     # seeds, snapshot, 24 models, 63 data tests, 4 unit tests
 make lint      # SQLFluff
 make docs      # docs site with the lineage graph
 make export    # CSVs in exports/ for Power BI
@@ -162,17 +162,20 @@ erDiagram
     Date ||--o{ "Cash Flow" : "Month Start"
     Date ||--o{ Receivables : "Fee Month"
     Date ||--o{ "Fee Periods" : "Fee Month"
+    Receivables ||--o{ "Fee Lines" : "Debt ID"
+    "Budget Code" ||--o{ "Fee Lines" : Code
 ```
 
-Five pages on a 1600 × 900 canvas, each with a year and a building slicer. Cards scale amounts to millions or billions; tables show VND millions.
+Six pages on a 1600 × 900 canvas, each with a year and a building slicer. Cards show amounts in billions with two decimals; tables show VND millions.
 
 | Page | Shows | Key DAX |
 | --- | --- | --- |
 | Overview | Revenue, expense, surplus, cash in, collection rate, outstanding; monthly revenue vs. expense; expense mix (donut); cumulative net cash; collection rate gauge against a 95% target; table by building | `Net Surplus`, `Cumulative Net Cash Flow` (running total over the selected period) |
-| Revenue & Expense | Revenue and expense against budget by month; revenue mix (donut); matrix by section → group → item; expense by report group | `Budget Net` / `Actual Net` give the planned and actual surplus on the matrix total instead of adding revenue to expense |
+| Revenue & Expense | Revenue against budget and expense against budget by month (two line charts); matrix by section → group → item; expense by report group with data labels | `Budget Net` / `Actual Net` give the planned and actual surplus on the matrix total instead of adding revenue to expense |
 | Cash Flow | Cash in vs. out by month, actual vs. forecast net cash flow, net cash flow by building | `Forecast Net` |
 | Receivables | Outstanding by age (donut, green → red), by building and age, billed vs. collected with the debt balance, apartments that owe the most | `Debt Balance` (closing balance of the last month in view), `Overdue 90+` |
 | Collection | Billed vs. collected by fee month with the collection rate, gauge against the target, rate by building | `Collection Rate`, `Paid-in-Full Rate` |
+| Debt Monitor | The hub's debt screen: apartments by months owed, outstanding by fee, month-end debt balance, building × months-owed matrix, prepayments | `Change vs Last Month`, `Outstanding by Fee`, `Prepaid` |
 
 To open it:
 

@@ -3,10 +3,10 @@
   "name": "6b0064ff50fd375283f8",
   "position": {
     "x": 32,
-    "y": 16,
+    "y": 20,
     "z": 10,
     "height": 64,
-    "width": 1100,
+    "width": 1080,
     "tabOrder": 10
   },
   "visual": {
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "7 buildings · revenue = fees billed · expense = approved spending · VND, data to 15 Dec 2026",
+                    "value": "7 buildings · revenue = fees billed · expense = approved spending · VND, data to 31 Dec 2026",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#BFE3E7"

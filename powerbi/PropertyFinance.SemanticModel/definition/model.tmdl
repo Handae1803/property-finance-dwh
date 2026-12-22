@@ -9,7 +9,7 @@ model Model
 
 annotation __PBI_TimeIntelligenceEnabled = 0
 
-annotation PBI_QueryOrder = ["DataFolder", "Date", "Project", "Budget Code", "Budget vs Actual", "Cash Flow", "Receivables", "Fee Periods"]
+annotation PBI_QueryOrder = ["DataFolder", "Date", "Project", "Budget Code", "Budget vs Actual", "Cash Flow", "Receivables", "Fee Lines", "Fee Periods"]
 
 ref table 'Date'
 ref table Project
@@ -17,4 +17,5 @@ ref table 'Budget Code'
 ref table 'Budget vs Actual'
 ref table 'Cash Flow'
 ref table Receivables
+ref table 'Fee Lines'
 ref table 'Fee Periods'

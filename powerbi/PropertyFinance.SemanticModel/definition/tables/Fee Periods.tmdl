@@ -22,6 +22,16 @@ table 'Fee Periods'
 		displayFolder: Roll-forward
 		lineageTag: 85b3ad9e-3716-e4da-7831-b5954125ecaf
 
+	/// Debt balance change against the previous month.
+	measure 'Change vs Last Month' =
+			VAR m = MAX ( 'Fee Periods'[Fee Month] )
+			VAR prev = CALCULATE ( SUM ( 'Fee Periods'[Closing Value] ), 'Fee Periods'[Fee Month] = EDATE ( m, -1 ), REMOVEFILTERS ( 'Date' ) )
+			RETURN
+			    [Debt Balance] - prev
+		formatString: +#,0;-#,0;0
+		displayFolder: Roll-forward
+		lineageTag: 09abfb4c-3c93-6f02-39f9-7c21f7266319
+
 	column 'Project ID'
 		dataType: string
 		isHidden

@@ -3,7 +3,7 @@
   "name": "93b3ccdb191ff84576f1",
   "position": {
     "x": 965.5999999999999,
-    "y": 100,
+    "y": 104,
     "z": 303,
     "height": 96,
     "width": 299.2,
@@ -32,6 +32,28 @@
           ]
         }
       }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "1L"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "drillFilterOtherVisuals": true
   }

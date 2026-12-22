@@ -3,9 +3,9 @@
   "name": "89d86556286823eeaa54",
   "position": {
     "x": 856,
-    "y": 554.0,
+    "y": 556.0,
     "z": 1300,
-    "height": 326.0,
+    "height": 324.0,
     "width": 724,
     "tabOrder": 1300
   },
@@ -46,7 +46,8 @@
                 }
               },
               "queryRef": "Budget vs Actual.Expense Budget",
-              "nativeQueryRef": "Expense Budget"
+              "nativeQueryRef": "Expense Budget",
+              "displayName": "Budget"
             },
             {
               "field": {
@@ -60,7 +61,8 @@
                 }
               },
               "queryRef": "Budget vs Actual.Expense",
-              "nativeQueryRef": "Expense"
+              "nativeQueryRef": "Expense",
+              "displayName": "Actual"
             }
           ]
         }
@@ -120,6 +122,33 @@
           },
           "selector": {
             "metadata": "Budget vs Actual.Expense"
+          }
+        }
+      ],
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "1L"
+                }
+              }
+            }
           }
         }
       ]

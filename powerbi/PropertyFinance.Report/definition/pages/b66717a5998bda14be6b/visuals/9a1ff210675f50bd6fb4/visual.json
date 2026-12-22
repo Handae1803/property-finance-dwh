@@ -1,16 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
-  "name": "a2448dc2f6f83263d7b3",
+  "name": "9a1ff210675f50bd6fb4",
   "position": {
-    "x": 1072,
-    "y": 212,
-    "z": 1100,
-    "height": 326.0,
-    "width": 508,
-    "tabOrder": 1100
+    "x": 972,
+    "y": 216,
+    "z": 1200,
+    "height": 324.0,
+    "width": 608,
+    "tabOrder": 1200
   },
   "visual": {
-    "visualType": "donutChart",
+    "visualType": "lineChart",
     "query": {
       "queryState": {
         "Category": {
@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Budget Code"
+                      "Entity": "Date"
                     }
                   },
-                  "Property": "Item"
+                  "Property": "Year Month"
                 }
               },
-              "queryRef": "Budget Code.Item",
-              "nativeQueryRef": "Item",
+              "queryRef": "Date.Year Month",
+              "nativeQueryRef": "Year Month",
               "active": true
             }
           ]
@@ -39,14 +39,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Budget vs Actual"
+                      "Entity": "Fee Periods"
                     }
                   },
-                  "Property": "Revenue"
+                  "Property": "Debt Balance"
                 }
               },
-              "queryRef": "Budget vs Actual.Revenue",
-              "nativeQueryRef": "Revenue"
+              "queryRef": "Fee Periods.Debt Balance",
+              "nativeQueryRef": "Debt Balance"
             }
           ]
         }
@@ -55,46 +55,39 @@
         "sort": [
           {
             "field": {
-              "Measure": {
+              "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Budget vs Actual"
+                    "Entity": "Date"
                   }
                 },
-                "Property": "Revenue"
+                "Property": "Year Month"
               }
             },
-            "direction": "Descending"
+            "direction": "Ascending"
           }
         ],
         "isDefaultSort": true
       }
     },
     "objects": {
-      "labels": [
+      "dataPoint": [
         {
           "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "labelStyle": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Category, percent of total'"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E07A5F'"
+                    }
+                  }
                 }
               }
             }
+          },
+          "selector": {
+            "metadata": "Fee Periods.Debt Balance"
           }
         }
       ],
@@ -105,6 +98,26 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "lineStyles": [
+        {
+          "properties": {
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "3D"
+                }
+              }
+            },
+            "showMarker": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }
@@ -126,7 +139,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Revenue mix'"
+                  "Value": "'Debt balance at each month end'"
                 }
               }
             }

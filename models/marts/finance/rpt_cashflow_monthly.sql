@@ -62,3 +62,4 @@ inner join {{ ref('dim_project') }} as p on m.project_id = p.project_id
 left join cash_in as ci on m.project_id = ci.project_id and m.month_start = ci.month_start
 left join cash_out as co on m.project_id = co.project_id and m.month_start = co.month_start
 left join forecast as f on m.project_id = f.project_id and m.month_start = f.month_start
+where m.month_start >= cast('{{ var("report_start") }}' as date)

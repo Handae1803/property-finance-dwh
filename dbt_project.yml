@@ -14,8 +14,10 @@ clean-targets: ["target", "dbt_packages", "logs"]
 
 vars:
   # Reporting date for receivable aging; the synthetic data runs to mid-December 2026.
-  as_of_date: "2026-12-15"
-  start_date: "2025-01-01"
+  as_of_date: "2026-12-31"
+  start_date: "2024-07-01"   # billing history starts here
+  # First month shown in the budget and cash-flow reports.
+  report_start: "2025-01-01"
   end_date: "2027-07-01"  # covers the cash-flow forecast
   # fct_spend reprocesses this many months on each incremental run (requests approved late).
   spend_lookback_months: 2

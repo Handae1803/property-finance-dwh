@@ -369,7 +369,7 @@
               }
             },
             "gridVertical": false,
-            "rowPadding": 7
+            "rowPadding": 5
           }
         ]
       }
@@ -430,7 +430,7 @@
               }
             },
             "gridVertical": false,
-            "rowPadding": 7
+            "rowPadding": 5
           }
         ]
       }
