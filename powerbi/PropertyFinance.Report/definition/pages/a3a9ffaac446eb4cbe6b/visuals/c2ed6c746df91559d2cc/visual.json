@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "c2ed6c746df91559d2cc",
   "position": {
-    "x": 600,
-    "y": 204,
+    "x": 648,
+    "y": 192,
     "z": 1200,
-    "height": 500,
-    "width": 656,
+    "height": 512,
+    "width": 616,
     "tabOrder": 1200
   },
   "visual": {
@@ -106,7 +106,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Apartments with unpaid balance'"
+                  "Value": "'Apartments with an unpaid balance'"
                 }
               }
             }

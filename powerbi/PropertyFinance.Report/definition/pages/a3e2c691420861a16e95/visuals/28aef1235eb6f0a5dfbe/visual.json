@@ -3,10 +3,10 @@
   "name": "28aef1235eb6f0a5dfbe",
   "position": {
     "x": 800,
-    "y": 204,
+    "y": 192,
     "z": 1200,
-    "height": 500,
-    "width": 456,
+    "height": 512,
+    "width": 464,
     "tabOrder": 1200
   },
   "visual": {
@@ -76,20 +76,6 @@
               },
               "queryRef": "Budget.Actual Amount",
               "nativeQueryRef": "Actual Amount"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Budget"
-                    }
-                  },
-                  "Property": "Variance"
-                }
-              },
-              "queryRef": "Budget.Variance",
-              "nativeQueryRef": "Variance"
             },
             {
               "field": {

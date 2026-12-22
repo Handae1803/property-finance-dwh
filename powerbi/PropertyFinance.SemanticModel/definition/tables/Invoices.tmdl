@@ -3,13 +3,13 @@ table Invoices
 
 	/// Unpaid balance as of the reporting date.
 	measure 'Outstanding' = SUM ( Invoices[Outstanding Amount] )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Receivables
 		lineageTag: f4e81c12-85f2-ffb0-84a8-ad1c55c2fab3
 
 	/// Balance more than 90 days past due.
 	measure 'Overdue 90+' = CALCULATE ( [Outstanding], Invoices[Aging Bucket] = "Over 90 days" )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Receivables
 		lineageTag: c2acb907-a871-92c4-3365-8362cd7d55de
 

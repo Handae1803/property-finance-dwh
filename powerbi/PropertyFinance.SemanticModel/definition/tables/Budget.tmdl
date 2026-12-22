@@ -3,43 +3,43 @@ table Budget
 
 	/// Approved budget (VND).
 	measure 'Budget Amount' = SUM ( Budget[Amount] )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Budget
 		lineageTag: 89d8ca4c-ebcf-b3e1-81e8-3ee502129b7d
 
 	/// Revenue target.
 	measure 'Budget Revenue' = CALCULATE ( [Budget Amount], Account[Account Type] = "revenue" )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Budget
 		lineageTag: 060eb952-776b-b419-42e4-1a1d298281dc
 
 	/// Expense budget.
 	measure 'Budget Expense' = CALCULATE ( [Budget Amount], Account[Account Type] = "expense" )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Budget
 		lineageTag: 841b692b-f084-df01-5427-9968899c427e
 
 	/// Revenue actual = amount billed in the month.
 	measure 'Actual Revenue' = SUM ( Invoices[Billed Amount] )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Actual
 		lineageTag: e3ea8480-4971-22e4-cde7-064df7926d09
 
 	/// Expense actual = approved spending, booked in the month requested.
 	measure 'Actual Expense' = SUM ( Spend[Amount] )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Actual
 		lineageTag: cf4f62da-44ce-9a16-2370-f4cf6feb8475
 
 	/// Revenue or expense actual, depending on the account in context.
 	measure 'Actual Amount' = [Actual Revenue] + [Actual Expense]
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Actual
 		lineageTag: d42af2d1-6aac-b5a8-184b-703e87398a47
 
 	/// Actual minus budget.
 	measure 'Variance' = [Actual Amount] - [Budget Amount]
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Variance
 		lineageTag: 59651386-79f6-5e0c-c9da-259599925981
 

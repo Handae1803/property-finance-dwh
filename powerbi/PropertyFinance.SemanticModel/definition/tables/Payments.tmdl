@@ -3,19 +3,19 @@ table Payments
 
 	/// Payments received.
 	measure 'Cash In' = SUM ( Payments[Amount] )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Cash flow
 		lineageTag: 8b2f6d37-f349-7117-ad00-4097d43f8224
 
 	/// Approved spending by approval date (inactive relationship).
 	measure 'Cash Out' = CALCULATE ( SUM ( Spend[Amount] ), USERELATIONSHIP ( Spend[Approved Date], 'Date'[Date] ) )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Cash flow
 		lineageTag: 0f66d417-fa0e-2357-809f-09bbbf82eaf8
 
 	/// Cash in minus cash out.
 	measure 'Net Cash Flow' = [Cash In] - [Cash Out]
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Cash flow
 		lineageTag: 415ea709-4289-8239-5202-f6b9389dce82
 
@@ -29,7 +29,7 @@ table Payments
 			        BLANK (),
 			        CALCULATE ( [Net Cash Flow], 'Date'[Date] <= lastDay, REMOVEFILTERS ( 'Date' ) )
 			    )
-		formatString: #,0
+		formatString: #,0,,"M"
 		displayFolder: Cash flow
 		lineageTag: 9729f98f-ab77-78fb-02bd-ea2595ff0feb
 

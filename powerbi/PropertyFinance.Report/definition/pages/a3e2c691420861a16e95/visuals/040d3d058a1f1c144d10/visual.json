@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "040d3d058a1f1c144d10",
   "position": {
-    "x": 24,
-    "y": 466,
+    "x": 16,
+    "y": 456.0,
     "z": 1100,
-    "height": 238,
-    "width": 760,
+    "height": 248.0,
+    "width": 768,
     "tabOrder": 1100
   },
   "visual": {
@@ -84,6 +84,46 @@
         "isDefaultSort": true
       }
     },
+    "objects": {
+      "dataPoint": [
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#B8C4CF'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Budget.Budget Revenue"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0F2A47'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Budget.Actual Revenue"
+          }
+        }
+      ]
+    },
     "visualContainerObjects": {
       "title": [
         {
@@ -98,7 +138,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Revenue: target vs billed by month'"
+                  "Value": "'Revenue: target vs billed'"
                 }
               }
             }
