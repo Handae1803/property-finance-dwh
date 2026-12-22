@@ -3,7 +3,7 @@
   "name": "ee9a5e35551111978f95",
   "position": {
     "x": 807.9999999999999,
-    "y": 96,
+    "y": 100,
     "z": 303,
     "height": 96,
     "width": 246.66666666666666,
@@ -32,39 +32,6 @@
           ]
         }
       }
-    },
-    "visualContainerObjects": {
-      "border": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#E3E8EE'"
-                    }
-                  }
-                }
-              }
-            },
-            "radius": {
-              "expr": {
-                "Literal": {
-                  "Value": "8D"
-                }
-              }
-            }
-          }
-        }
-      ]
     },
     "drillFilterOtherVisuals": true
   }

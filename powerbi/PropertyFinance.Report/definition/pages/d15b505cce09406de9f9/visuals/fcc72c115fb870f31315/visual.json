@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "fcc72c115fb870f31315",
   "position": {
-    "x": 0,
-    "y": 0,
-    "z": 0,
-    "height": 80,
-    "width": 1600,
-    "tabOrder": 0
+    "x": 32,
+    "y": 16,
+    "z": 10,
+    "height": 64,
+    "width": 1100,
+    "tabOrder": 10
   },
   "visual": {
     "visualType": "textbox",
@@ -22,7 +22,7 @@
                     "value": "Collection Rate",
                     "textStyle": {
                       "fontWeight": "bold",
-                      "fontSize": "22pt",
+                      "fontSize": "20pt",
                       "color": "#FFFFFF"
                     }
                   }
@@ -34,7 +34,7 @@
                     "value": "Share of each fee month's billing collected so far · VND, as of 15 Dec 2026",
                     "textStyle": {
                       "fontSize": "10pt",
-                      "color": "#A9D6DB"
+                      "color": "#BFE3E7"
                     }
                   }
                 ]
@@ -45,78 +45,34 @@
       ]
     },
     "visualContainerObjects": {
-      "background": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#0F2A47'"
-                    }
-                  }
-                }
-              }
-            },
-            "transparency": {
-              "expr": {
-                "Literal": {
-                  "Value": "0D"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "border": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          }
-        }
-      ],
       "padding": [
         {
           "properties": {
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "12D"
+                  "Value": "4D"
                 }
               }
             },
             "left": {
               "expr": {
                 "Literal": {
-                  "Value": "28D"
+                  "Value": "12D"
                 }
               }
             },
             "right": {
               "expr": {
                 "Literal": {
-                  "Value": "28D"
+                  "Value": "12D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "0D"
                 }
               }
             }
