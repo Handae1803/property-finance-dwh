@@ -1,12 +1,12 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/pagesMetadata/1.0.0/schema.json",
   "pageOrder": [
-    "3b878279a04dc47d6093",
-    "3e77c5a28fc21be484ce",
-    "dc62425edd02dcb2af9e",
-    "a3a9ffaac446eb4cbe6b",
-    "d15b505cce09406de9f9",
-    "b66717a5998bda14be6b"
+    "01_overview",
+    "02_revenue_expense",
+    "03_cash_flow",
+    "04_receivables",
+    "05_collection",
+    "06_debt_monitor"
   ],
-  "activePageName": "3b878279a04dc47d6093"
+  "activePageName": "01_overview"
 }

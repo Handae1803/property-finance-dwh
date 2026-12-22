@@ -197,8 +197,9 @@ To open it:
 ```
 ├── .github/workflows/dbt.yml   CI: lint → build → publish docs
 ├── analyses/                   ad hoc SQL (top overdue apartments)
+├── docs/images/                dashboard screenshots
 ├── macros/                     clean_code, schema naming, custom generic tests
-├── powerbi/                    Power BI Project: TMDL model + DAX, PBIR report
+├── powerbi/                    Power BI Project: TMDL model + DAX, PBIR report (01_overview … 06_debt_monitor)
 ├── models/
 │   ├── staging/                stg_* views, sources, freshness, unit tests
 │   ├── intermediate/           int_billing_lines

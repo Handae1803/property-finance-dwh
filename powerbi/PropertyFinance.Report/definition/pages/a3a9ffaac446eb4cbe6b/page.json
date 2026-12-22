@@ -1,8 +1,0 @@
-{
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
-  "name": "a3a9ffaac446eb4cbe6b",
-  "displayName": "Receivables",
-  "displayOption": "FitToPage",
-  "height": 900,
-  "width": 1600
-}
