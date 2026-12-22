@@ -79,7 +79,7 @@ erDiagram
 | --- | --- | --- |
 | `fct_budget` | building × code × month | Approved lines only, unpivoted from `t1..t12` |
 | `fct_spend` | one spending request | Incremental, `delete+insert`, reprocesses the last 2 months (requests are approved late) |
-| `fct_billing` | one fee line of a debt | Management fee, car and motorbike parking; revenue actual by code |
+| `fct_billing` | one fee line of a debt | Management fee, car and motorbike parking; billing by code |
 | `fct_receivables` | apartment × fee month | Billed, collected, remaining, days overdue, aging bucket |
 | `fct_fee_periods` | building × fee month | Roll-forward: opening + billed − collected = closing |
 | `fct_cashflow_forecast` | building × month × budget group | Expected receipts and payments |
@@ -107,7 +107,7 @@ The source data has the problems real hub exports have: codes typed with spaces 
 
 ## Business rules
 
-- **Revenue actual** = fees billed for the month (from the debt fee lines). **Expense actual** = approved spending for the month.
+- **Revenue actual** = cash received in the month, late payments for earlier months included (a June fee paid in July counts in July), split across fee codes by the billing mix. **Expense actual** = approved spending for the month.
 - **Budget status**: an expense code above 105% of budget is *Over budget*; a revenue code below 95% of target is *Below target*; anything else is *On track*.
 - **Cash flow**: cash in = fees collected in the month (prepayments included); cash out = approved spending; forecast from the hub's cash-flow plan.
 - **Receivables**: fees fall due on the 15th of the fee month and are aged on `var('as_of_date')` (default 2026-12-31): *Not due*, *1-30*, *31-90*, *Over 90 days*. As on the hub, each apartment is also banded by the number of fee months it still owes: *1-3*, *4-6*, *over 6 months*.
@@ -119,7 +119,7 @@ FY2026, all 7 buildings (VND billion):
 
 | | Budget | Actual |
 | --- | ---: | ---: |
-| Revenue | 40.37 | 39.37 |
+| Revenue | 40.37 | 38.83 |
 | Expense | 37.43 | 33.99 |
 
 Collection rate: 98.8% of 2025 billing, 92.6% of 2026 billing so far; 3.63 bn outstanding, of which 1.31 bn sits with 26 apartments that owe more than 6 months. Billing history starts in July 2024, so arrears carry into the reporting window. Data volume: 1,508 apartments, 449 budget lines, 4.8k spending requests, 45.2k apartment-month debts with 113k fee lines.

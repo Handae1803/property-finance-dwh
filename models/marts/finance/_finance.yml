@@ -199,7 +199,10 @@ unit_tests:
           - {project_id: SUN, budget_code: EEE.CA, spend_month: 2026-03-01, status: pending, amount: 50}
       - input: ref('fct_billing')
         rows:
-          - {project_id: SUN, budget_code: RM.AP, fee_month: 2026-03-01, receivable: 90}
+          - {project_id: SUN, budget_code: RM.AP, fee_month: 2026-03-01, receivable: 100}
+      - input: ref('fct_fee_periods')
+        rows:
+          - {project_id: SUN, fee_month: 2026-03-01, cash_collected: 90}
       - input: ref('dim_project')
         rows:
           - {project_id: SUN, project_name: Sunrise Tower}

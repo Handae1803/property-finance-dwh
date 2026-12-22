@@ -21,6 +21,7 @@ Age of the unpaid balance on `var('as_of_date')`, counted from the due date (15t
 {% enddocs %}
 
 {% docs revenue_actual %}
-Revenue actual is the amount **billed** for the fee month (accrual view, from the debt fee lines).
+Revenue actual is the cash **received** in the month, including late payments for earlier fee months and prepayments,
+split across fee codes by that month's billing mix. Billing (accrual) stays in `fct_billing` and the receivables models.
 Expense actual is **approved** spending, booked in the month it belongs to.
 {% enddocs %}

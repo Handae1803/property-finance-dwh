@@ -1,5 +1,5 @@
 -- Budget vs. actual by building, budget code and month, up to the reporting date.
--- Revenue actual = amount billed; expense actual = approved spending.
+-- Revenue actual = cash received in the month (late payments included); expense actual = approved spending.
 with budget as (
     select
         project_id,
@@ -20,14 +20,37 @@ actual_expense as (
     group by project_id, budget_code, spend_month
 ),
 
-actual_revenue as (
+billed as (
     select
         project_id,
         budget_code,
         fee_month       as month_start,
-        sum(receivable) as actual_amount
+        sum(receivable) as billed_amount
     from {{ ref('fct_billing') }}
     group by project_id, budget_code, fee_month
+),
+
+fee_mix as (
+    -- Share of each fee code in the building's billing that month.
+    select
+        project_id,
+        budget_code,
+        month_start,
+        billed_amount / sum(billed_amount) over (partition by project_id, month_start) as code_share
+    from billed
+),
+
+actual_revenue as (
+    -- Cash basis: money received in the month, late payments of earlier months included,
+    -- split across fee codes by that month's billing mix.
+    select
+        m.project_id,
+        m.budget_code,
+        m.month_start,
+        cast(p.cash_collected * m.code_share as decimal(18, 2)) as actual_amount
+    from fee_mix as m
+    inner join {{ ref('fct_fee_periods') }} as p
+        on m.project_id = p.project_id and m.month_start = p.fee_month
 ),
 
 actual as (
