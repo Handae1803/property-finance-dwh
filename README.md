@@ -82,7 +82,7 @@ erDiagram
 | `fct_budget` | building × code × month | Approved lines only, unpivoted from `t1..t12` |
 | `fct_spend` | one spending request | Incremental, `delete+insert`, reprocesses the last 2 months (requests are approved late) |
 | `fct_billing` | one fee line of a debt | Management fee, car and motorbike parking; billing by code |
-| `fct_receivables` | apartment × fee month | Billed, collected, remaining, days overdue, aging bucket |
+| `fct_receivables` | apartment × fee month | Billed, collected, remaining, days overdue, aging bucket, months owed per apartment |
 | `fct_fee_periods` | building × fee month | Roll-forward: opening + billed − collected = closing |
 | `fct_cashflow_forecast` | building × month × budget group | Expected receipts and payments |
 
