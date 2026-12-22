@@ -164,15 +164,15 @@ erDiagram
     Date ||--o{ "Fee Periods" : "Fee Month"
 ```
 
-Five pages, each with a year and a building slicer. Cards scale amounts to millions or billions; tables show VND millions.
+Five pages on a 1600 × 900 canvas, each with a year and a building slicer. Cards scale amounts to millions or billions; tables show VND millions.
 
 | Page | Shows | Key DAX |
 | --- | --- | --- |
-| Overview | Revenue, expense, surplus, cash in, collection rate, outstanding; monthly revenue vs. expense; cumulative net cash; table by building | `Net Surplus`, `Cumulative Net Cash Flow` (running total over the selected period) |
-| Revenue & Expense | Revenue and expense against budget by month; matrix by section → group → item; expense by report group | `Budget Net` / `Actual Net` give the planned and actual surplus on the matrix total instead of adding revenue to expense |
-| Cash Flow | Cash in vs. out by month, actual vs. forecast net cash flow, table by building | `Forecast Net` |
-| Receivables | Outstanding by age (green → red), by building and age, billed vs. collected with the debt balance, apartments that owe the most | `Debt Balance` (closing balance of the last month in view), `Overdue 90+` |
-| Collection | Billed vs. collected by fee month with the collection rate, rate by building | `Collection Rate`, `Paid-in-Full Rate` |
+| Overview | Revenue, expense, surplus, cash in, collection rate, outstanding; monthly revenue vs. expense; expense mix (donut); cumulative net cash; collection rate gauge against a 95% target; table by building | `Net Surplus`, `Cumulative Net Cash Flow` (running total over the selected period) |
+| Revenue & Expense | Revenue and expense against budget by month; revenue mix (donut); matrix by section → group → item; expense by report group | `Budget Net` / `Actual Net` give the planned and actual surplus on the matrix total instead of adding revenue to expense |
+| Cash Flow | Cash in vs. out by month, actual vs. forecast net cash flow, net cash flow by building | `Forecast Net` |
+| Receivables | Outstanding by age (donut, green → red), by building and age, billed vs. collected with the debt balance, apartments that owe the most | `Debt Balance` (closing balance of the last month in view), `Overdue 90+` |
+| Collection | Billed vs. collected by fee month with the collection rate, gauge against the target, rate by building | `Collection Rate`, `Paid-in-Full Rate` |
 
 To open it:
 

@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "89d86556286823eeaa54",
   "position": {
-    "x": 776,
-    "y": 428,
-    "z": 1200,
-    "height": 276,
-    "width": 488,
-    "tabOrder": 1200
+    "x": 856,
+    "y": 552.0,
+    "z": 1300,
+    "height": 328.0,
+    "width": 724,
+    "tabOrder": 1300
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -138,7 +138,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Expense by report group'"
+                  "Value": "'Expense by report group: budget vs actual'"
                 }
               }
             }

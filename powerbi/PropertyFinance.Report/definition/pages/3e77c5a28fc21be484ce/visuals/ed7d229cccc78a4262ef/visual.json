@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "ed7d229cccc78a4262ef",
   "position": {
-    "x": 16,
-    "y": 428,
-    "z": 1100,
-    "height": 276,
-    "width": 744,
-    "tabOrder": 1100
+    "x": 20,
+    "y": 552.0,
+    "z": 1200,
+    "height": 328.0,
+    "width": 820,
+    "tabOrder": 1200
   },
   "visual": {
     "visualType": "pivotTable",

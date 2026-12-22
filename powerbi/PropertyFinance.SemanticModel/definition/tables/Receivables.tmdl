@@ -61,6 +61,24 @@ table Receivables
 		displayFolder: Receivables
 		lineageTag: c896306a-5d48-567d-a361-af74e72cdbb4
 
+	/// Target collection rate (95%).
+	measure 'Collection Target' = 0.95
+		formatString: 0.0%
+		displayFolder: Collection
+		lineageTag: 5b94762d-0015-4d3e-c77c-b67bdcce3b78
+
+	/// Gauge axis start.
+	measure 'Gauge Min' = 0
+		formatString: 0.0%
+		displayFolder: Collection
+		lineageTag: 9c059cd6-132b-1468-5eb7-ddb926eafc06
+
+	/// Gauge axis end.
+	measure 'Gauge Max' = 1
+		formatString: 0.0%
+		displayFolder: Collection
+		lineageTag: 01f6506c-de52-daaa-7913-2d39a65bae9c
+
 	/// Oldest unpaid fee, in days past due.
 	measure 'Max Days Overdue' = CALCULATE ( MAX ( Receivables[Days Overdue] ), Receivables[Remaining Value] > 0 )
 		formatString: #,0
