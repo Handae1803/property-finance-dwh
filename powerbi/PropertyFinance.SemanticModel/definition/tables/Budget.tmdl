@@ -2,7 +2,7 @@ table Budget
 	lineageTag: c32d65a2-5814-eeed-b919-d63bc1286d6e
 
 	/// Approved budget (VND).
-	measure 'Budget Amount' = SUM ( Budget[Budget Amount] )
+	measure 'Budget Amount' = SUM ( Budget[Amount] )
 		formatString: #,0
 		displayFolder: Budget
 		lineageTag: 89d8ca4c-ebcf-b3e1-81e8-3ee502129b7d
@@ -94,13 +94,13 @@ table Budget
 
 		annotation SummarizationSetBy = User
 
-	column 'Budget Amount'
+	column Amount
 		dataType: double
 		isHidden
 		formatString: #,0
-		lineageTag: 1f5c7810-f4a4-3ee3-daeb-dd0e086901cd
+		lineageTag: de24173e-93b1-3095-83da-f22fbeb45ea4
 		summarizeBy: none
-		sourceColumn: Budget Amount
+		sourceColumn: Amount
 
 		annotation SummarizationSetBy = User
 
@@ -112,7 +112,7 @@ table Budget
 					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
 					Selected = Table.SelectColumns(Headers, {"project_id", "account_code", "budget_month", "budget_amount"}),
 					Typed = Table.TransformColumnTypes(Selected, {{"project_id", type text}, {"account_code", type text}, {"budget_month", type date}, {"budget_amount", type number}}, "en-US"),
-					Renamed = Table.RenameColumns(Typed, {{"project_id", "Project ID"}, {"account_code", "Account Code"}, {"budget_month", "Budget Month"}, {"budget_amount", "Budget Amount"}})
+					Renamed = Table.RenameColumns(Typed, {{"project_id", "Project ID"}, {"account_code", "Account Code"}, {"budget_month", "Budget Month"}, {"budget_amount", "Amount"}})
 				in
 					Renamed
 
