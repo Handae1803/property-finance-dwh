@@ -7,6 +7,8 @@
 ![Snowflake](https://img.shields.io/badge/Snowflake-target-29B5E8?logo=snowflake&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+![Power BI overview page](docs/images/overview.png)
+
 An ELT data warehouse for a property management company that runs **7 residential buildings (1,508 apartments)**. The source tables follow the layout of the operations hub the finance team works in: a budget catalog of **revenue (DOANH THU) and expense (CHI PHÍ) codes**, budget lines with one column per month, spending requests, and what each apartment owes per fee month. dbt turns them into a tested star schema and reports on **revenue and expense against budget**, **cash flow (actual and forecast)**, **receivables** and **collection rate**, which feed a Power BI dashboard stored as a Power BI Project, so the model and DAX are versioned too.
 
 Built with **dbt** on **DuckDB** locally, with a **Snowflake** target that uses the same SQL. All names and numbers are synthetic.
@@ -175,6 +177,14 @@ Six pages on a 1600 × 900 canvas, each with a year and a building slicer. Cards
 | Receivables | Outstanding by age (donut, green → red), by building and age, billed vs. collected with the debt balance, apartments that owe the most | `Debt Balance` (closing balance of the last month in view), `Overdue 90+` |
 | Collection | Billed vs. collected by fee month with the collection rate, gauge against the target, rate by building | `Collection Rate`, `Paid-in-Full Rate` |
 | Debt Monitor | The hub's debt screen: apartments by months owed, outstanding by fee, month-end debt balance, building × months-owed matrix, prepayments | `Change vs Last Month`, `Outstanding by Fee`, `Prepaid` |
+
+### Screenshots
+
+| | |
+| --- | --- |
+| **Revenue & Expense** ![Revenue and expense vs budget](docs/images/revenue-expense.png) | **Cash Flow** ![Cash flow](docs/images/cash-flow.png) |
+| **Receivables** ![Receivables](docs/images/receivables.png) | **Collection** ![Collection rate](docs/images/collection.png) |
+| **Debt Monitor** ![Debt monitor](docs/images/debt-monitor.png) | **Overview** ![Overview](docs/images/overview.png) |
 
 To open it:
 
