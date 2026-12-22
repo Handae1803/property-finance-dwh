@@ -1,0 +1,22 @@
+{
+  "name": "PropertyFinance",
+  "dataColors": [
+    "#0F2A47",
+    "#0E7C86",
+    "#E07A5F",
+    "#81B29A",
+    "#F2CC8F",
+    "#3D5A80",
+    "#98C1D9",
+    "#6D6875"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1C2430",
+  "tableAccent": "#0E7C86",
+  "good": "#2E8B57",
+  "neutral": "#F2CC8F",
+  "bad": "#C0392B",
+  "maximum": "#0F2A47",
+  "center": "#98C1D9",
+  "minimum": "#F1F5F9"
+}

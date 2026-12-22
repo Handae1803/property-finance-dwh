@@ -1,0 +1,48 @@
+relationship def3f0cf-82e0-11c3-a790-1cc9da6b2b60
+	fromColumn: Budget.'Project ID'
+	toColumn: Project.'Project ID'
+
+relationship 502f0bee-5bc8-e92b-f66b-25ccc8e849ac
+	fromColumn: Budget.'Account Code'
+	toColumn: Account.'Account Code'
+
+relationship 81e7922d-09c8-abb2-d592-ae2a6f2a9e68
+	fromColumn: Budget.'Budget Month'
+	toColumn: 'Date'.'Date'
+
+relationship b5e18aad-af73-3523-8101-eac76a2b8e32
+	fromColumn: Spend.'Project ID'
+	toColumn: Project.'Project ID'
+
+relationship eaca39da-0222-10a1-2b30-509462cd475f
+	fromColumn: Spend.'Account Code'
+	toColumn: Account.'Account Code'
+
+relationship abb8c848-264f-ac43-9f9e-506c8e928f8b
+	fromColumn: Spend.'Spend Month'
+	toColumn: 'Date'.'Date'
+
+relationship 1a1be6d6-b433-ac0b-8485-f677cd12d627
+	isActive: false
+	fromColumn: Spend.'Approved Date'
+	toColumn: 'Date'.'Date'
+
+relationship f0235823-99d9-fbab-d91b-3275c16b205c
+	fromColumn: Invoices.'Project ID'
+	toColumn: Project.'Project ID'
+
+relationship 5b74d4cd-5a07-701a-4e5c-65c813a02ade
+	fromColumn: Invoices.'Account Code'
+	toColumn: Account.'Account Code'
+
+relationship 4df97753-9729-25e1-5f05-6ca17a7914df
+	fromColumn: Invoices.'Billing Month'
+	toColumn: 'Date'.'Date'
+
+relationship f3be8c5e-9ecf-c723-16c1-58bf62244f75
+	fromColumn: Payments.'Project ID'
+	toColumn: Project.'Project ID'
+
+relationship d0ee01d5-cf20-d3b6-922c-9fa070b1faed
+	fromColumn: Payments.'Payment Month'
+	toColumn: 'Date'.'Date'

@@ -1,0 +1,101 @@
+table Payments
+	lineageTag: 2c5608fd-667c-f9d1-cfd8-1995f0ed8619
+
+	/// Payments received.
+	measure 'Cash In' = SUM ( Payments[Amount] )
+		formatString: #,0
+		displayFolder: Cash flow
+		lineageTag: 8b2f6d37-f349-7117-ad00-4097d43f8224
+
+	/// Approved spending by approval date (inactive relationship).
+	measure 'Cash Out' = CALCULATE ( SUM ( Spend[Amount] ), USERELATIONSHIP ( Spend[Approved Date], 'Date'[Date] ) )
+		formatString: #,0
+		displayFolder: Cash flow
+		lineageTag: 0f66d417-fa0e-2357-809f-09bbbf82eaf8
+
+	/// Cash in minus cash out.
+	measure 'Net Cash Flow' = [Cash In] - [Cash Out]
+		formatString: #,0
+		displayFolder: Cash flow
+		lineageTag: 415ea709-4289-8239-5202-f6b9389dce82
+
+	/// Running total of net cash flow.
+	measure 'Cumulative Net Cash Flow' =
+			VAR lastDay = MAX ( 'Date'[Date] )
+			VAR lastData = MAXX ( ALL ( Payments ), Payments[Payment Date] )
+			RETURN
+			    IF (
+			        MIN ( 'Date'[Date] ) > lastData,
+			        BLANK (),
+			        CALCULATE ( [Net Cash Flow], 'Date'[Date] <= lastDay, REMOVEFILTERS ( 'Date' ) )
+			    )
+		formatString: #,0
+		displayFolder: Cash flow
+		lineageTag: 9729f98f-ab77-78fb-02bd-ea2595ff0feb
+
+	column 'Payment ID'
+		dataType: string
+		lineageTag: 3981e483-db66-85c1-d819-01afbbcf77d0
+		summarizeBy: none
+		sourceColumn: Payment ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Project ID'
+		dataType: string
+		isHidden
+		lineageTag: f33bf3f7-8050-f624-241b-479b8a7fba35
+		summarizeBy: none
+		sourceColumn: Project ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Payment Date'
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		lineageTag: 9dd58c37-ca82-b273-744a-f518144e7239
+		summarizeBy: none
+		sourceColumn: Payment Date
+
+		annotation SummarizationSetBy = User
+
+	column 'Payment Month'
+		dataType: dateTime
+		isHidden
+		lineageTag: 728ac0d2-8657-cdd5-1573-c3b336680afd
+		summarizeBy: none
+		sourceColumn: Payment Month
+
+		annotation SummarizationSetBy = User
+
+	column Method
+		dataType: string
+		lineageTag: 79fea323-72cd-35bf-2667-fb0c8d528807
+		summarizeBy: none
+		sourceColumn: Method
+
+		annotation SummarizationSetBy = User
+
+	column Amount
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 5ade5368-6464-15ed-00d9-f1be9906e60b
+		summarizeBy: none
+		sourceColumn: Amount
+
+		annotation SummarizationSetBy = User
+
+	partition Payments = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "fct_payments.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"payment_id", "project_id", "payment_date", "payment_month", "method", "amount"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"payment_id", type text}, {"project_id", type text}, {"payment_date", type date}, {"payment_month", type date}, {"method", type text}, {"amount", type number}}, "en-US"),
+					Renamed = Table.RenameColumns(Typed, {{"payment_id", "Payment ID"}, {"project_id", "Project ID"}, {"payment_date", "Payment Date"}, {"payment_month", "Payment Month"}, {"method", "Method"}, {"amount", "Amount"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "2f3b219752f4f0442cfc",
+  "position": {
+    "x": 440.0,
+    "y": 92,
+    "z": 310,
+    "height": 96,
+    "width": 400.0,
+    "tabOrder": 310
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Payments"
+                    }
+                  },
+                  "Property": "Cash Out"
+                }
+              },
+              "queryRef": "Payments.Cash Out",
+              "nativeQueryRef": "Cash Out"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

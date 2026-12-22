@@ -1,0 +1,38 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "0dac430a310ed3886818",
+  "position": {
+    "x": 960.0,
+    "y": 92,
+    "z": 330,
+    "height": 96,
+    "width": 296.0,
+    "tabOrder": 330
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Invoices"
+                    }
+                  },
+                  "Property": "Units with Debt"
+                }
+              },
+              "queryRef": "Invoices.Units with Debt",
+              "nativeQueryRef": "Units with Debt"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

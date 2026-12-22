@@ -1,0 +1,165 @@
+table Invoices
+	lineageTag: 6e32ff22-ff06-34c7-ddd7-f680b5d2a661
+
+	/// Unpaid balance as of the reporting date.
+	measure 'Outstanding' = SUM ( Invoices[Outstanding Amount] )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: f4e81c12-85f2-ffb0-84a8-ad1c55c2fab3
+
+	/// Balance more than 90 days past due.
+	measure 'Overdue 90+' = CALCULATE ( [Outstanding], Invoices[Aging Bucket] = "Over 90 days" )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: c2acb907-a871-92c4-3365-8362cd7d55de
+
+	/// Paid as a share of billed.
+	measure 'Collection Rate' = DIVIDE ( SUM ( Invoices[Paid Amount] ), SUM ( Invoices[Billed Amount] ) )
+		formatString: 0.0%
+		displayFolder: Receivables
+		lineageTag: 85c4bca6-5099-004f-1bb3-6fbcc5fd93c9
+
+	/// Apartments with an unpaid balance.
+	measure 'Units with Debt' = CALCULATE ( DISTINCTCOUNT ( Invoices[Unit ID] ), Invoices[Outstanding Amount] > 0 )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: faa4bdeb-acf8-9c58-3b4a-6aa3493ca873
+
+	/// Invoices not fully paid.
+	measure 'Open Invoices' = CALCULATE ( COUNTROWS ( Invoices ), Invoices[Outstanding Amount] > 0 )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: daa8f6e2-d41d-3b45-62bb-1f3ac76318b0
+
+	column 'Invoice ID'
+		dataType: string
+		lineageTag: 8954565e-ded8-dcbd-a6a6-b4084e12bf71
+		summarizeBy: none
+		sourceColumn: Invoice ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Unit ID'
+		dataType: string
+		lineageTag: f535bf72-f382-5a8e-b79f-811e4f7426cc
+		summarizeBy: none
+		sourceColumn: Unit ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Project ID'
+		dataType: string
+		isHidden
+		lineageTag: fe06c737-5de9-94e2-3d6c-60cb2185b842
+		summarizeBy: none
+		sourceColumn: Project ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Account Code'
+		dataType: string
+		isHidden
+		lineageTag: f69ef568-931b-5de3-c086-b47ec9cadc32
+		summarizeBy: none
+		sourceColumn: Account Code
+
+		annotation SummarizationSetBy = User
+
+	column 'Fee Type'
+		dataType: string
+		lineageTag: e8064ba1-a3af-997c-e698-0904cb5fee96
+		summarizeBy: none
+		sourceColumn: Fee Type
+
+		annotation SummarizationSetBy = User
+
+	column 'Billing Month'
+		dataType: dateTime
+		isHidden
+		lineageTag: 33d0a648-0b97-60fa-ade6-4356b1ec406f
+		summarizeBy: none
+		sourceColumn: Billing Month
+
+		annotation SummarizationSetBy = User
+
+	column 'Due Date'
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		lineageTag: 202dffce-ac68-4843-bef6-8e25bb0c87e1
+		summarizeBy: none
+		sourceColumn: Due Date
+
+		annotation SummarizationSetBy = User
+
+	column 'Billed Amount'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: e7093372-9c99-ad86-360c-9a0d2625a5b1
+		summarizeBy: none
+		sourceColumn: Billed Amount
+
+		annotation SummarizationSetBy = User
+
+	column 'Paid Amount'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: b61d4539-8fec-6595-9bfa-ff7104f9729f
+		summarizeBy: none
+		sourceColumn: Paid Amount
+
+		annotation SummarizationSetBy = User
+
+	column 'Outstanding Amount'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: a59e3272-45dc-3004-fce6-9642c2d870bb
+		summarizeBy: none
+		sourceColumn: Outstanding Amount
+
+		annotation SummarizationSetBy = User
+
+	column 'Days Overdue'
+		dataType: int64
+		formatString: #,0
+		lineageTag: f3ec07a1-63bb-f32a-9860-925799261f26
+		summarizeBy: none
+		sourceColumn: Days Overdue
+
+		annotation SummarizationSetBy = User
+
+	column 'Aging Bucket'
+		dataType: string
+		lineageTag: f458f963-6720-f7e2-f379-41a183a4a45c
+		summarizeBy: none
+		sourceColumn: Aging Bucket
+		sortByColumn: 'Aging Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Aging Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 01080f7c-31bf-80e5-8fe9-e11e432a17f8
+		summarizeBy: none
+		sourceColumn: Aging Order
+
+		annotation SummarizationSetBy = User
+
+	partition Invoices = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "fct_invoices.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"invoice_id", "unit_id", "project_id", "account_code", "fee_type", "billing_month", "due_date", "billed_amount", "paid_amount", "outstanding_amount", "days_overdue", "aging_bucket"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"invoice_id", type text}, {"unit_id", type text}, {"project_id", type text}, {"account_code", type text}, {"fee_type", type text}, {"billing_month", type date}, {"due_date", type date}, {"billed_amount", type number}, {"paid_amount", type number}, {"outstanding_amount", type number}, {"days_overdue", Int64.Type}, {"aging_bucket", type text}}, "en-US"),
+					Added0 = Table.AddColumn(Typed, "Aging Order", each List.PositionOf({"Paid", "Not due", "1-30 days", "31-90 days", "Over 90 days"}, [aging_bucket]), Int64.Type),
+					Renamed = Table.RenameColumns(Added0, {{"invoice_id", "Invoice ID"}, {"unit_id", "Unit ID"}, {"project_id", "Project ID"}, {"account_code", "Account Code"}, {"fee_type", "Fee Type"}, {"billing_month", "Billing Month"}, {"due_date", "Due Date"}, {"billed_amount", "Billed Amount"}, {"paid_amount", "Paid Amount"}, {"outstanding_amount", "Outstanding Amount"}, {"days_overdue", "Days Overdue"}, {"aging_bucket", "Aging Bucket"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

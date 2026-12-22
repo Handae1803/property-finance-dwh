@@ -1,0 +1,86 @@
+table 'Date'
+	lineageTag: 2172a32c-a257-5da3-cada-8c31988390d8
+	dataCategory: Time
+
+	column 'Date'
+		dataType: dateTime
+		isKey
+		formatString: dd/MM/yyyy
+		lineageTag: c492be0d-7f28-045d-4ef8-52c483421087
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Start'
+		dataType: dateTime
+		isHidden
+		formatString: dd/MM/yyyy
+		lineageTag: 39b3602b-65f1-a14f-c93e-159ec7baab8a
+		summarizeBy: none
+		sourceColumn: Month Start
+
+		annotation SummarizationSetBy = User
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: 7a0c8ae9-ceaf-e6eb-da91-dc4fa09c6e6c
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = User
+
+	column Quarter
+		dataType: int64
+		formatString: 0
+		lineageTag: 019fabc7-0449-53c8-e4c5-245a65e61bad
+		summarizeBy: none
+		sourceColumn: Quarter
+
+		annotation SummarizationSetBy = User
+
+	column Month
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c327eeff-0a5b-da73-822f-72432184f2e2
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = User
+
+	column 'Year Month'
+		dataType: string
+		lineageTag: 90179bc4-e85b-955a-353b-69dcd72a8877
+		summarizeBy: none
+		sourceColumn: Year Month
+		sortByColumn: 'Year Month Key'
+
+		annotation SummarizationSetBy = User
+
+	column 'Year Month Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fb4fdafe-3efe-24b7-86f3-58576b5412ee
+		summarizeBy: none
+		sourceColumn: Year Month Key
+
+		annotation SummarizationSetBy = User
+
+	partition 'Date' = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "dim_date.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"date_day", "month_start", "year", "quarter", "month"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"date_day", type date}, {"month_start", type date}, {"year", Int64.Type}, {"quarter", Int64.Type}, {"month", Int64.Type}}, "en-US"),
+					Added0 = Table.AddColumn(Typed, "Year Month", each Date.ToText([month_start], "MMM yyyy", "en-US"), type text),
+					Added1 = Table.AddColumn(Added0, "Year Month Key", each [year] * 100 + [month], Int64.Type),
+					Renamed = Table.RenameColumns(Added1, {{"date_day", "Date"}, {"month_start", "Month Start"}, {"year", "Year"}, {"quarter", "Quarter"}, {"month", "Month"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

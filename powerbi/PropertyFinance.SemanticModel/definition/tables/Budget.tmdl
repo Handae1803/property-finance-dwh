@@ -1,0 +1,119 @@
+table Budget
+	lineageTag: c32d65a2-5814-eeed-b919-d63bc1286d6e
+
+	/// Approved budget (VND).
+	measure 'Budget Amount' = SUM ( Budget[Budget Amount] )
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: 89d8ca4c-ebcf-b3e1-81e8-3ee502129b7d
+
+	/// Revenue target.
+	measure 'Budget Revenue' = CALCULATE ( [Budget Amount], Account[Account Type] = "revenue" )
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: 060eb952-776b-b419-42e4-1a1d298281dc
+
+	/// Expense budget.
+	measure 'Budget Expense' = CALCULATE ( [Budget Amount], Account[Account Type] = "expense" )
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: 841b692b-f084-df01-5427-9968899c427e
+
+	/// Revenue actual = amount billed in the month.
+	measure 'Actual Revenue' = SUM ( Invoices[Billed Amount] )
+		formatString: #,0
+		displayFolder: Actual
+		lineageTag: e3ea8480-4971-22e4-cde7-064df7926d09
+
+	/// Expense actual = approved spending, booked in the month requested.
+	measure 'Actual Expense' = SUM ( Spend[Amount] )
+		formatString: #,0
+		displayFolder: Actual
+		lineageTag: cf4f62da-44ce-9a16-2370-f4cf6feb8475
+
+	/// Revenue or expense actual, depending on the account in context.
+	measure 'Actual Amount' = [Actual Revenue] + [Actual Expense]
+		formatString: #,0
+		displayFolder: Actual
+		lineageTag: d42af2d1-6aac-b5a8-184b-703e87398a47
+
+	/// Actual minus budget.
+	measure 'Variance' = [Actual Amount] - [Budget Amount]
+		formatString: #,0
+		displayFolder: Variance
+		lineageTag: 59651386-79f6-5e0c-c9da-259599925981
+
+	/// Variance as a share of budget.
+	measure 'Variance %' = DIVIDE ( [Variance], [Budget Amount] )
+		formatString: 0.0%
+		displayFolder: Variance
+		lineageTag: 72ed1c6e-ef22-6b43-5226-990b3540bbe8
+
+	/// Positive = overspent.
+	measure 'Expense Variance %' = DIVIDE ( [Actual Expense] - [Budget Expense], [Budget Expense] )
+		formatString: 0.0%
+		displayFolder: Variance
+		lineageTag: 8b2987e9-49e8-9418-a03f-cd160af09d50
+
+	/// Billed revenue as a share of target.
+	measure 'Revenue Achievement %' = DIVIDE ( [Actual Revenue], [Budget Revenue] )
+		formatString: 0.0%
+		displayFolder: Variance
+		lineageTag: 10f8dc56-34f6-8117-6cc2-5eef74b16b3c
+
+	/// Project x account x month cells where expense exceeds 105% of budget.
+	measure 'Over Budget Lines' = COUNTROWS ( FILTER ( SUMMARIZE ( Budget, Project[Project ID], Account[Account Code], 'Date'[Date] ), [Budget Expense] > 0 && [Actual Expense] > 1.05 * [Budget Expense] ) )
+		formatString: #,0
+		displayFolder: Variance
+		lineageTag: 94f8bdeb-7087-7f91-e47a-a62c0b44a75b
+
+	column 'Project ID'
+		dataType: string
+		isHidden
+		lineageTag: 66d8adfd-6f29-bebd-525c-4775a3fde2b4
+		summarizeBy: none
+		sourceColumn: Project ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Account Code'
+		dataType: string
+		isHidden
+		lineageTag: 937b831a-a0f9-3457-5a6e-a12ac06e5e2b
+		summarizeBy: none
+		sourceColumn: Account Code
+
+		annotation SummarizationSetBy = User
+
+	column 'Budget Month'
+		dataType: dateTime
+		isHidden
+		lineageTag: 9a0059d7-ba48-b8a2-f6e9-62374877cc83
+		summarizeBy: none
+		sourceColumn: Budget Month
+
+		annotation SummarizationSetBy = User
+
+	column 'Budget Amount'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 1f5c7810-f4a4-3ee3-daeb-dd0e086901cd
+		summarizeBy: none
+		sourceColumn: Budget Amount
+
+		annotation SummarizationSetBy = User
+
+	partition Budget = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "fct_budget.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"project_id", "account_code", "budget_month", "budget_amount"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"project_id", type text}, {"account_code", type text}, {"budget_month", type date}, {"budget_amount", type number}}, "en-US"),
+					Renamed = Table.RenameColumns(Typed, {{"project_id", "Project ID"}, {"account_code", "Account Code"}, {"budget_month", "Budget Month"}, {"budget_amount", "Budget Amount"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

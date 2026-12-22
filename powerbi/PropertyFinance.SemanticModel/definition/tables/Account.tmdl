@@ -1,0 +1,49 @@
+table Account
+	lineageTag: d54f50ac-6d69-4958-a925-2d344bb4e0be
+
+	column 'Account Code'
+		dataType: string
+		isKey
+		lineageTag: cca9d642-a2d6-77d5-276a-69a264a74320
+		summarizeBy: none
+		sourceColumn: Account Code
+
+		annotation SummarizationSetBy = User
+
+	column Account
+		dataType: string
+		lineageTag: c5bdfa04-f57f-2746-c02f-ef35f87df3bb
+		summarizeBy: none
+		sourceColumn: Account
+
+		annotation SummarizationSetBy = User
+
+	column 'Account Type'
+		dataType: string
+		lineageTag: 64237161-9f43-4fae-3afd-d284c6a9dc48
+		summarizeBy: none
+		sourceColumn: Account Type
+
+		annotation SummarizationSetBy = User
+
+	column 'Account Group'
+		dataType: string
+		lineageTag: de35b40f-baf2-b08b-cb4a-b1d0065a578a
+		summarizeBy: none
+		sourceColumn: Account Group
+
+		annotation SummarizationSetBy = User
+
+	partition Account = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "dim_account.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"account_code", "account_name", "account_type", "account_group"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"account_code", type text}, {"account_name", type text}, {"account_type", type text}, {"account_group", type text}}, "en-US"),
+					Renamed = Table.RenameColumns(Typed, {{"account_code", "Account Code"}, {"account_name", "Account"}, {"account_type", "Account Type"}, {"account_group", "Account Group"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

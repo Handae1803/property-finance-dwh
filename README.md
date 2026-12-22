@@ -7,7 +7,7 @@
 ![Snowflake](https://img.shields.io/badge/Snowflake-target-29B5E8?logo=snowflake&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-An ELT data warehouse for a property management company that runs **7 residential buildings (1,508 apartments)**. It turns budget workbooks, spending requests and billing exports into a tested star schema and three finance reports (**budget vs. actual**, **monthly cash flow** and **receivable aging**) that feed a Power BI dashboard.
+An ELT data warehouse for a property management company that runs **7 residential buildings (1,508 apartments)**. It turns budget workbooks, spending requests and billing exports into a tested star schema and three finance reports (**budget vs. actual**, **monthly cash flow** and **receivable aging**) that feed a Power BI dashboard (stored as a Power BI Project, so the model and DAX are versioned too).
 
 Built with **dbt** on **DuckDB** locally, with a **Snowflake** target that uses the same SQL. All data is synthetic.
 
@@ -140,13 +140,34 @@ Without `make`, run the commands listed in the [Makefile](Makefile). Change the 
 
 ## Power BI
 
-Load the CSVs from `exports/` and relate facts and reports to `dim_project` (`project_id`), `dim_account` (`account_code`) and `dim_date` (`date_day` / `month_start`).
+The dashboard is a **Power BI Project** (`powerbi/PropertyFinance.pbip`): the semantic model is stored as TMDL and the report as PBIR, so every table, relationship, DAX measure and visual is plain text, reviewed in Git like the dbt models.
 
-| Page | Source | Shows |
+```mermaid
+erDiagram
+    Project ||--o{ Budget : "Project ID"
+    Project ||--o{ Spend : "Project ID"
+    Project ||--o{ Invoices : "Project ID"
+    Project ||--o{ Payments : "Project ID"
+    Account ||--o{ Budget : "Account Code"
+    Account ||--o{ Spend : "Account Code"
+    Account ||--o{ Invoices : "Account Code"
+    Date ||--o{ Budget : "Budget Month"
+    Date ||--o{ Spend : "Spend Month (active), Approved Date (inactive)"
+    Date ||--o{ Invoices : "Billing Month"
+    Date ||--o{ Payments : "Payment Month"
+```
+
+| Page | Shows | Key DAX |
 | --- | --- | --- |
-| Budget vs. actual | `rpt_budget_vs_actual` | Variance by building and account group, colored by `budget_status` |
-| Cash flow | `rpt_cashflow_monthly` | Monthly cash in, cash out and cumulative net cash per building |
-| Receivables | `rpt_receivable_aging`, `fct_invoices` | Outstanding amount by aging bucket; top overdue apartments |
+| Budget vs Actual | Revenue achievement, expense variance, budget vs actual by month, variance by account | `Revenue Achievement %`, `Expense Variance %`, `Over Budget Lines` (counts project × account × month cells over 105%) |
+| Cash Flow | Cash in vs out by month, cumulative net cash, totals by building | `Cash Out` uses `USERELATIONSHIP` on the inactive approval-date relationship; `Cumulative Net Cash Flow` is a running total |
+| Receivables | Outstanding by aging bucket and building, apartments with unpaid balances | `Overdue 90+`, `Collection Rate`, `Units with Debt` |
+
+To open it:
+
+1. `make data build export` (writes the CSVs to `exports/`).
+2. Open `powerbi/PropertyFinance.pbip` in Power BI Desktop.
+3. **Home → Transform data → Edit parameters**: set `DataFolder` to the full path of `exports\` (keep the trailing backslash), then **Refresh**.
 
 ## Project structure
 
@@ -154,6 +175,7 @@ Load the CSVs from `exports/` and relate facts and reports to `dim_project` (`pr
 ├── .github/workflows/dbt.yml   CI: lint → build → publish docs
 ├── analyses/                   ad hoc SQL (top overdue apartments)
 ├── macros/                     clean_code, schema naming, custom generic tests
+├── powerbi/                    Power BI Project: TMDL model + DAX, PBIR report
 ├── models/
 │   ├── staging/                stg_* views, sources, freshness, unit tests
 │   ├── intermediate/           int_invoice_payments
