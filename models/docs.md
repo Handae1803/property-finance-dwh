@@ -3,13 +3,13 @@ Traffic-light flag used on the budget dashboard.
 
 | Value | Rule |
 | --- | --- |
-| Over budget | Expense account, actual above 105% of budget |
-| Below target | Revenue account, actual below 95% of budget |
+| Over budget | Expense code, actual above 105% of budget |
+| Below target | Revenue code, actual below 95% of budget |
 | On track | Everything else |
 {% enddocs %}
 
 {% docs aging_bucket %}
-Age of the unpaid balance on `var('as_of_date')`, counted from the due date.
+Age of the unpaid balance on `var('as_of_date')`, counted from the due date (15th of the fee month).
 
 | Value | Rule |
 | --- | --- |
@@ -21,6 +21,6 @@ Age of the unpaid balance on `var('as_of_date')`, counted from the due date.
 {% enddocs %}
 
 {% docs revenue_actual %}
-Revenue actual is the amount **billed** in the month (accrual view).
-Expense actual is **approved** spending, booked in the month it was requested.
+Revenue actual is the amount **billed** for the fee month (accrual view, from the debt fee lines).
+Expense actual is **approved** spending, booked in the month it belongs to.
 {% enddocs %}

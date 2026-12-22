@@ -6,7 +6,7 @@
     "y": 92,
     "z": 300,
     "height": 84,
-    "width": 300.0,
+    "width": 236.8,
     "tabOrder": 300
   },
   "visual": {
@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Invoices"
+                      "Entity": "Receivables"
                     }
                   },
                   "Property": "Outstanding"
                 }
               },
-              "queryRef": "Invoices.Outstanding",
+              "queryRef": "Receivables.Outstanding",
               "nativeQueryRef": "Outstanding"
             }
           ]

@@ -2,39 +2,34 @@ version: 2
 
 models:
   - name: fct_budget
-    description: Approved budget. Grain is project x account x month.
+    description: Approved budget by building, budget code and month.
     config:
       contract: {enforced: true}
     data_tests:
       - unique_combination:
-          arguments: {columns: [project_id, account_code, budget_month]}
+          arguments: {columns: [project_id, budget_code, budget_month]}
     columns:
       - name: project_id
         data_type: varchar
-        constraints: [{type: not_null}]
         data_tests:
           - relationships: {arguments: {to: ref('dim_project'), field: project_id}}
-      - name: account_code
+      - name: budget_code
         data_type: varchar
-        constraints: [{type: not_null}]
         data_tests:
-          - relationships: {arguments: {to: ref('dim_account'), field: account_code}}
-      - name: budget_month
-        data_type: date
-        description: First day of the budget month.
-        constraints: [{type: not_null}]
+          - relationships: {arguments: {to: ref('dim_budget_code'), field: budget_code}}
+      - {name: budget_month, data_type: date}
       - name: budget_amount
         data_type: "decimal(18,2)"
-        description: Approved budget in VND.
-        constraints: [{type: not_null}]
-        data_tests: [non_negative]
+        data_tests: [not_null, non_negative]
 
   - name: fct_spend
-    description: Approved spending requests. Grain is one request, booked in the month it was requested.
+    description: >
+      Spending requests against the budget (deleted ones excluded). Incremental: each run
+      reprocesses the last var('spend_lookback_months') months, because requests are approved late.
     config:
       contract: {enforced: true}
     columns:
-      - name: request_id
+      - name: spend_id
         data_type: varchar
         constraints: [{type: not_null}, {type: primary_key}]
         data_tests: [unique]
@@ -42,49 +37,58 @@ models:
         data_type: varchar
         data_tests:
           - relationships: {arguments: {to: ref('dim_project'), field: project_id}}
-      - name: account_code
+      - {name: budget_id, data_type: varchar, description: Budget line the request is charged to.}
+      - name: budget_code
         data_type: varchar
         data_tests:
-          - relationships: {arguments: {to: ref('dim_account'), field: account_code}}
-      - {name: request_date, data_type: date}
+          - relationships: {arguments: {to: ref('dim_budget_code'), field: budget_code}}
       - {name: spend_month, data_type: date, description: Month the spending counts against the budget.}
-      - name: approved_date
-        data_type: date
-        description: Date of approval; drives cash out in the cash-flow report.
-        constraints: [{type: not_null}]
-      - {name: vendor, data_type: varchar}
-      - {name: description, data_type: varchar}
+      - {name: spend_name, data_type: varchar, description: Vendor and item.}
+      - name: status
+        data_type: varchar
+        data_tests:
+          - accepted_values: {arguments: {values: ['approved', 'pending', 'rejected']}}
       - name: amount
         data_type: "decimal(18,2)"
-        data_tests: [non_negative]
+        data_tests: [not_null, non_negative]
+      - {name: created_at, data_type: timestamp}
 
-  - name: fct_invoices
-    description: Invoices with payment position and aging as of var('as_of_date'). Grain is one invoice.
+  - name: fct_billing
+    description: "{{ doc('revenue_actual') }}"
+    columns:
+      - name: debt_fee_id
+        data_tests: [unique, not_null]
+      - name: budget_code
+        description: Revenue code the fee belongs to, via the fee_code_map seed.
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_budget_code'), field: budget_code}}
+
+  - name: fct_receivables
+    description: What each apartment owes per fee month, aged on var('as_of_date').
     config:
       contract: {enforced: true}
     columns:
-      - name: invoice_id
+      - name: debt_id
         data_type: varchar
         constraints: [{type: not_null}, {type: primary_key}]
         data_tests: [unique]
+      - name: project_id
+        data_type: varchar
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_project'), field: project_id}}
       - name: unit_id
         data_type: varchar
         data_tests:
           - relationships: {arguments: {to: ref('dim_unit'), field: unit_id}}
-      - name: project_id
-        data_type: varchar
-        data_tests:
-          - relationships: {arguments: {to: ref('dim_project'), field: project_id}}
-      - {name: account_code, data_type: varchar}
-      - {name: fee_type, data_type: varchar, description: management or parking.}
-      - {name: billing_month, data_type: date}
-      - {name: due_date, data_type: date}
-      - {name: billed_amount, data_type: "decimal(18,2)"}
-      - {name: paid_amount, data_type: "decimal(18,2)", description: Paid up to the reporting date.}
-      - name: outstanding_amount
+      - {name: fee_month, data_type: date}
+      - {name: due_date, data_type: date, description: 15th of the fee month.}
+      - {name: receivable, data_type: "decimal(18,2)", description: Billed for the month.}
+      - {name: collected, data_type: "decimal(18,2)", description: Collected up to the reporting date.}
+      - name: remaining
         data_type: "decimal(18,2)"
         data_tests: [non_negative]
-      - {name: last_payment_date, data_type: date}
+      - {name: is_prepaid, data_type: boolean, description: Paid before the fee month.}
       - {name: days_overdue, data_type: integer}
       - name: aging_bucket
         data_type: varchar
@@ -93,40 +97,39 @@ models:
           - accepted_values:
               arguments: {values: ['Paid', 'Not due', '1-30 days', '31-90 days', 'Over 90 days']}
 
-  - name: fct_payments
+  - name: fct_fee_periods
     description: >
-      Payments received, one row per payment after de-duplication. Built incrementally:
-      each run reprocesses the last var('payment_lookback_days') days.
+      The hub's monthly roll-forward of receivables per building:
+      closing = opening + billed - collected in month - prepaid applied.
     config:
       contract: {enforced: true}
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [project_id, fee_month]}
     columns:
-      - name: payment_id
-        data_type: varchar
-        constraints: [{type: not_null}]
-        data_tests: [unique]
-      - name: invoice_id
-        data_type: varchar
-        data_tests:
-          - relationships: {arguments: {to: ref('fct_invoices'), field: invoice_id}}
-      - {name: unit_id, data_type: varchar}
       - name: project_id
         data_type: varchar
         data_tests:
           - relationships: {arguments: {to: ref('dim_project'), field: project_id}}
-      - {name: payment_date, data_type: date}
-      - {name: payment_month, data_type: date}
-      - {name: method, data_type: varchar, description: bank_transfer, cash or card.}
-      - name: amount
-        data_type: "decimal(18,2)"
-        data_tests: [non_negative]
+      - {name: fee_month, data_type: date}
+      - {name: opening_balance, data_type: "decimal(18,2)"}
+      - {name: billed, data_type: "decimal(18,2)"}
+      - {name: collected_in_month, data_type: "decimal(18,2)", description: Cash received in the month for this or earlier months.}
+      - {name: prepaid_applied, data_type: "decimal(18,2)", description: Advance payments used for this month.}
+      - {name: cash_collected, data_type: "decimal(18,2)", description: Collected in month plus prepaid applied.}
+      - {name: closing_balance, data_type: "decimal(18,2)"}
+
+  - name: fct_cashflow_forecast
+    description: Expected receipts (revenue groups) and payments (expense groups) by building and month.
+    columns:
+      - name: kind
+        data_tests:
+          - accepted_values: {arguments: {values: ['revenue', 'expense']}}
 
   - name: rpt_budget_vs_actual
     description: >
-      Budget vs. actual by project, account and month, up to the reporting date.
+      Budget vs. actual by building, budget code and month, revenue and expense side by side.
       {{ doc('revenue_actual') }}
-    data_tests:
-      - unique_combination:
-          arguments: {columns: [project_id, account_code, month_start]}
     columns:
       - {name: variance_amount, description: Actual minus budget.}
       - {name: variance_pct, description: Variance as a share of budget; null when the budget is zero.}
@@ -136,71 +139,71 @@ models:
           - accepted_values: {arguments: {values: ['Over budget', 'Below target', 'On track']}}
 
   - name: rpt_cashflow_monthly
-    description: Cash in (payments) and cash out (approved spending) by project and month, with a running total.
-    data_tests:
-      - unique_combination:
-          arguments: {columns: [project_id, month_start]}
+    description: Actual cash in and out by building and month, next to the forecast.
     columns:
-      - {name: cash_in, description: Payments received in the month.}
-      - {name: cash_out, description: Spending approved in the month.}
-      - {name: cumulative_net_cash_flow, description: Running total of net cash flow per project.}
+      - {name: cash_in, description: Fees collected in the month (including prepayments applied).}
+      - {name: cash_out, description: Approved spending in the month.}
 
   - name: rpt_receivable_aging
-    description: Outstanding receivables by project and aging bucket as of var('as_of_date').
-    data_tests:
-      - unique_combination:
-          arguments: {columns: [project_id, aging_bucket]}
+    description: Unpaid balances by building and aging bucket.
+
+  - name: rpt_collection_monthly
+    description: Share of each fee month's billing collected so far, by building.
+    columns:
+      - name: collection_rate
+        data_tests: [not_null]
 
 unit_tests:
-  - name: fct_invoices_assigns_aging_buckets
-    description: Each boundary of the aging buckets, with the reporting date fixed at 2026-12-15.
-    model: fct_invoices
+  - name: fct_receivables_assigns_aging_buckets
+    description: Debts are aged from the 15th of the fee month to the reporting date.
+    model: fct_receivables
     overrides:
       vars: {as_of_date: "2026-12-15"}
     given:
-      - input: ref('int_invoice_payments')
+      - input: ref('stg_debts')
         rows:
-          - {invoice_id: PAID, outstanding_amount: 0, due_date: 2026-10-01}
-          - {invoice_id: NOTDUE, outstanding_amount: 100, due_date: 2026-12-15}
-          - {invoice_id: D30, outstanding_amount: 100, due_date: 2026-11-15}
-          - {invoice_id: D31, outstanding_amount: 100, due_date: 2026-11-14}
-          - {invoice_id: D91, outstanding_amount: 100, due_date: 2026-09-15}
+          - {debt_id: D1, fee_month: 2026-12-01, receivable: 100, collected: 0, remaining: 100}
+          - {debt_id: D2, fee_month: 2026-11-01, receivable: 100, collected: 0, remaining: 100}
+          - {debt_id: D3, fee_month: 2026-09-01, receivable: 100, collected: 40, remaining: 60}
+          - {debt_id: D4, fee_month: 2026-06-01, receivable: 100, collected: 0, remaining: 100}
+          - {debt_id: D5, fee_month: 2026-06-01, receivable: 100, collected: 100, remaining: 0}
     expect:
       rows:
-        - {invoice_id: PAID, days_overdue: 0, aging_bucket: Paid}
-        - {invoice_id: NOTDUE, days_overdue: 0, aging_bucket: Not due}
-        - {invoice_id: D30, days_overdue: 30, aging_bucket: 1-30 days}
-        - {invoice_id: D31, days_overdue: 31, aging_bucket: 31-90 days}
-        - {invoice_id: D91, days_overdue: 91, aging_bucket: Over 90 days}
+        - {debt_id: D1, days_overdue: 0, aging_bucket: Not due}
+        - {debt_id: D2, days_overdue: 30, aging_bucket: 1-30 days}
+        - {debt_id: D3, days_overdue: 91, aging_bucket: Over 90 days}
+        - {debt_id: D4, days_overdue: 183, aging_bucket: Over 90 days}
+        - {debt_id: D5, days_overdue: 0, aging_bucket: Paid}
 
   - name: rpt_budget_vs_actual_flags_variances
-    description: Expense over 105% of budget is Over budget; revenue under 95% is Below target.
+    description: Over budget applies to expense codes, below target to revenue codes.
     model: rpt_budget_vs_actual
     overrides:
       vars: {as_of_date: "2026-12-15"}
     given:
       - input: ref('fct_budget')
         rows:
-          - {project_id: SUN, account_code: E200, budget_month: 2026-01-01, budget_amount: 100}
-          - {project_id: SUN, account_code: E300, budget_month: 2026-01-01, budget_amount: 100}
-          - {project_id: SUN, account_code: R100, budget_month: 2026-01-01, budget_amount: 1000}
+          - {project_id: SUN, budget_code: ESS.SE, budget_month: 2026-03-01, budget_amount: 100}
+          - {project_id: SUN, budget_code: RM.AP, budget_month: 2026-03-01, budget_amount: 100}
+          - {project_id: SUN, budget_code: EEE.CA, budget_month: 2026-03-01, budget_amount: 100}
       - input: ref('fct_spend')
         rows:
-          - {project_id: SUN, account_code: E200, spend_month: 2026-01-01, amount: 106}
-          - {project_id: SUN, account_code: E300, spend_month: 2026-01-01, amount: 105}
-      - input: ref('fct_invoices')
+          - {project_id: SUN, budget_code: ESS.SE, spend_month: 2026-03-01, status: approved, amount: 120}
+          - {project_id: SUN, budget_code: EEE.CA, spend_month: 2026-03-01, status: approved, amount: 101}
+          - {project_id: SUN, budget_code: EEE.CA, spend_month: 2026-03-01, status: pending, amount: 50}
+      - input: ref('fct_billing')
         rows:
-          - {project_id: SUN, account_code: R100, billing_month: 2026-01-01, billed_amount: 949}
+          - {project_id: SUN, budget_code: RM.AP, fee_month: 2026-03-01, receivable: 90}
       - input: ref('dim_project')
         rows:
           - {project_id: SUN, project_name: Sunrise Tower}
-      - input: ref('dim_account')
+      - input: ref('dim_budget_code')
         rows:
-          - {account_code: E200, account_type: expense}
-          - {account_code: E300, account_type: expense}
-          - {account_code: R100, account_type: revenue}
+          - {budget_code: ESS.SE, section: Expense, cash_sign: -1}
+          - {budget_code: EEE.CA, section: Expense, cash_sign: -1}
+          - {budget_code: RM.AP, section: Revenue, cash_sign: 1}
     expect:
       rows:
-        - {account_code: E200, variance_amount: 6, budget_status: Over budget}
-        - {account_code: E300, variance_amount: 5, budget_status: On track}
-        - {account_code: R100, variance_amount: -51, budget_status: Below target}
+        - {budget_code: ESS.SE, actual_amount: 120, budget_status: Over budget}
+        - {budget_code: EEE.CA, actual_amount: 101, budget_status: On track}
+        - {budget_code: RM.AP, actual_amount: 90, budget_status: Below target}

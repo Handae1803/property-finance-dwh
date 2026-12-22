@@ -1,0 +1,95 @@
+table 'Fee Periods'
+	lineageTag: 72fb0de1-6ca1-b093-f0a5-49220f3d6efe
+
+	/// Billed in the month.
+	measure 'Fees Billed' = SUM ( 'Fee Periods'[Billed Fees Value] )
+		formatString: #,0
+		displayFolder: Roll-forward
+		lineageTag: 17b25937-e542-ef1b-abf5-51f56c88df41
+
+	/// Collected in the month, prepayments included.
+	measure 'Cash Collected' = SUM ( 'Fee Periods'[Cash Collected Value] )
+		formatString: #,0
+		displayFolder: Roll-forward
+		lineageTag: cb8776de-1c1b-32ac-31e4-0e5e44816eb5
+
+	/// Receivable balance at the end of the last month in context.
+	measure 'Debt Balance' =
+			VAR m = MAX ( 'Fee Periods'[Fee Month] )
+			RETURN
+			    CALCULATE ( SUM ( 'Fee Periods'[Closing Value] ), 'Fee Periods'[Fee Month] = m )
+		formatString: #,0
+		displayFolder: Roll-forward
+		lineageTag: 85b3ad9e-3716-e4da-7831-b5954125ecaf
+
+	column 'Project ID'
+		dataType: string
+		isHidden
+		lineageTag: beef4e14-1acf-0c75-5d4b-cf86ca8092ee
+		summarizeBy: none
+		sourceColumn: Project ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Fee Month'
+		dataType: dateTime
+		isHidden
+		lineageTag: d69be89b-a76f-708b-870c-cd743b8ac4cc
+		summarizeBy: none
+		sourceColumn: Fee Month
+
+		annotation SummarizationSetBy = User
+
+	column 'Opening Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: a22baafd-0e6b-f5bf-7869-91b6c69c6013
+		summarizeBy: none
+		sourceColumn: Opening Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Billed Fees Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: a1d0a8ab-07dd-2476-a64b-f4b7b3c5b670
+		summarizeBy: none
+		sourceColumn: Billed Fees Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Cash Collected Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 2bb2bfd0-f3c8-4e73-6b2b-50c6ee412873
+		summarizeBy: none
+		sourceColumn: Cash Collected Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Closing Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 26572613-e297-631b-bd33-c3dff706773d
+		summarizeBy: none
+		sourceColumn: Closing Value
+
+		annotation SummarizationSetBy = User
+
+	partition 'Fee Periods' = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "fct_fee_periods.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"project_id", "fee_month", "opening_balance", "billed", "cash_collected", "closing_balance"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"project_id", type text}, {"fee_month", type date}, {"opening_balance", type number}, {"billed", type number}, {"cash_collected", type number}, {"closing_balance", type number}}, "en-US"),
+					Renamed = Table.RenameColumns(Typed, {{"project_id", "Project ID"}, {"fee_month", "Fee Month"}, {"opening_balance", "Opening Value"}, {"billed", "Billed Fees Value"}, {"cash_collected", "Cash Collected Value"}, {"closing_balance", "Closing Value"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

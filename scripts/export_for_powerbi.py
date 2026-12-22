@@ -1,8 +1,8 @@
 """Export the dimension, fact and report tables to CSV for Power BI.
 
 Power BI Desktop: Get data > Folder > exports/, or load each CSV.
-Relationships: fct_* and rpt_* -> dim_project (project_id), dim_account (account_code),
-dim_date (month_start / billing_month / spend_month -> date_day).
+Relationships: facts -> dim_project (project_id), dim_budget_code (budget_code),
+dim_date (month columns -> date_day).
 
 Usage: python scripts/export_for_powerbi.py [--db warehouse.duckdb] [--out exports]
 """
@@ -15,9 +15,9 @@ from pathlib import Path
 import duckdb
 
 TABLES = [
-    "core.dim_date", "core.dim_project", "core.dim_unit", "core.dim_account",
-    "finance.fct_budget", "finance.fct_spend", "finance.fct_invoices", "finance.fct_payments",
-    "finance.rpt_budget_vs_actual", "finance.rpt_cashflow_monthly", "finance.rpt_receivable_aging",
+    "core.dim_date", "core.dim_project", "core.dim_unit", "core.dim_budget_code",
+    "finance.fct_receivables", "finance.fct_fee_periods",
+    "finance.rpt_budget_vs_actual", "finance.rpt_cashflow_monthly",
 ]
 
 

@@ -1,0 +1,109 @@
+table 'Budget Code'
+	lineageTag: 5a1e3863-e85a-4f0d-7716-294a0bcee97d
+
+	column Code
+		dataType: string
+		isKey
+		lineageTag: 7eba625d-81ff-a609-8529-9bd51fa514fa
+		summarizeBy: none
+		sourceColumn: Code
+
+		annotation SummarizationSetBy = User
+
+	column Item
+		dataType: string
+		lineageTag: 853f1163-fc96-1f45-1410-606966b0fb58
+		summarizeBy: none
+		sourceColumn: Item
+		sortByColumn: 'Item Order'
+
+		annotation SummarizationSetBy = User
+
+	column Section
+		dataType: string
+		lineageTag: b0cfc9fe-ad15-a94d-ad69-54bb842e77e8
+		summarizeBy: none
+		sourceColumn: Section
+		sortByColumn: 'Section Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Section Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 40c8936c-02d4-eae1-e2ee-9868c1b1b375
+		summarizeBy: none
+		sourceColumn: Section Order
+
+		annotation SummarizationSetBy = User
+
+	column Group
+		dataType: string
+		lineageTag: 1a265321-3b5d-2c9a-8960-69e616f85714
+		summarizeBy: none
+		sourceColumn: Group
+		sortByColumn: 'Group Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Group Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: da4ad18c-0c79-b942-0341-b9b032496c96
+		summarizeBy: none
+		sourceColumn: Group Order
+
+		annotation SummarizationSetBy = User
+
+	column 'Report Group'
+		dataType: string
+		lineageTag: 815ab214-6108-8fa9-3f0e-679b84b98044
+		summarizeBy: none
+		sourceColumn: Report Group
+		sortByColumn: 'Report Group Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Report Group Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d013f162-9c10-585e-ae67-2faefc874fa2
+		summarizeBy: none
+		sourceColumn: Report Group Order
+
+		annotation SummarizationSetBy = User
+
+	column Fund
+		dataType: string
+		lineageTag: a96efe16-0003-0843-8d45-aa87e9fafaf0
+		summarizeBy: none
+		sourceColumn: Fund
+
+		annotation SummarizationSetBy = User
+
+	column 'Item Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f69f8548-4d1e-bb52-2749-84dccd5604e7
+		summarizeBy: none
+		sourceColumn: Item Order
+
+		annotation SummarizationSetBy = User
+
+	partition 'Budget Code' = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "dim_budget_code.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"budget_code", "code_name", "section", "section_order", "group_name", "group_order", "report_group_name", "report_group_order", "fund", "sort_order"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"budget_code", type text}, {"code_name", type text}, {"section", type text}, {"section_order", Int64.Type}, {"group_name", type text}, {"group_order", Int64.Type}, {"report_group_name", type text}, {"report_group_order", Int64.Type}, {"fund", type text}, {"sort_order", Int64.Type}}, "en-US"),
+					Renamed = Table.RenameColumns(Typed, {{"budget_code", "Code"}, {"code_name", "Item"}, {"section", "Section"}, {"section_order", "Section Order"}, {"group_name", "Group"}, {"group_order", "Group Order"}, {"report_group_name", "Report Group"}, {"report_group_order", "Report Group Order"}, {"fund", "Fund"}, {"sort_order", "Item Order"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

@@ -5,12 +5,12 @@
     "x": 16,
     "y": 192,
     "z": 1000,
-    "height": 248.0,
-    "width": 816,
+    "height": 220,
+    "width": 1248,
     "tabOrder": 1000
   },
   "visual": {
-    "visualType": "clusteredColumnChart",
+    "visualType": "lineClusteredColumnComboChart",
     "query": {
       "queryState": {
         "Category": {
@@ -39,13 +39,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Payments"
+                      "Entity": "Cash Flow"
                     }
                   },
                   "Property": "Cash In"
                 }
               },
-              "queryRef": "Payments.Cash In",
+              "queryRef": "Cash Flow.Cash In",
               "nativeQueryRef": "Cash In"
             },
             {
@@ -53,14 +53,32 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Payments"
+                      "Entity": "Cash Flow"
                     }
                   },
                   "Property": "Cash Out"
                 }
               },
-              "queryRef": "Payments.Cash Out",
+              "queryRef": "Cash Flow.Cash Out",
               "nativeQueryRef": "Cash Out"
+            }
+          ]
+        },
+        "Y2": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Cash Flow"
+                    }
+                  },
+                  "Property": "Net Cash Flow"
+                }
+              },
+              "queryRef": "Cash Flow.Net Cash Flow",
+              "nativeQueryRef": "Net Cash Flow"
             }
           ]
         }
@@ -101,7 +119,7 @@
             }
           },
           "selector": {
-            "metadata": "Payments.Cash In"
+            "metadata": "Cash Flow.Cash In"
           }
         },
         {
@@ -119,7 +137,25 @@
             }
           },
           "selector": {
-            "metadata": "Payments.Cash Out"
+            "metadata": "Cash Flow.Cash Out"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#0F2A47'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Cash Flow.Net Cash Flow"
           }
         }
       ]
@@ -138,7 +174,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Cash in vs cash out'"
+                  "Value": "'Cash in vs cash out by month'"
                 }
               }
             }

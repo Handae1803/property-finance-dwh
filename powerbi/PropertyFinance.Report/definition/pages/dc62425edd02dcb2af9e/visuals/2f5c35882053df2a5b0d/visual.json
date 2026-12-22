@@ -23,11 +23,11 @@
                       "Entity": "Project"
                     }
                   },
-                  "Property": "Project"
+                  "Property": "Building"
                 }
               },
-              "queryRef": "Project.Project",
-              "nativeQueryRef": "Project",
+              "queryRef": "Project.Building",
+              "nativeQueryRef": "Building",
               "active": true
             }
           ]

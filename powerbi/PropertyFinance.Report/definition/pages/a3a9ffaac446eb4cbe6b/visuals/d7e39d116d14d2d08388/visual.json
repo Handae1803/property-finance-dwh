@@ -6,7 +6,7 @@
     "y": 192,
     "z": 1000,
     "height": 248.0,
-    "width": 616,
+    "width": 616.0,
     "tabOrder": 1000
   },
   "visual": {
@@ -20,13 +20,13 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Invoices"
+                      "Entity": "Receivables"
                     }
                   },
                   "Property": "Aging Bucket"
                 }
               },
-              "queryRef": "Invoices.Aging Bucket",
+              "queryRef": "Receivables.Aging Bucket",
               "nativeQueryRef": "Aging Bucket",
               "active": true
             }
@@ -39,13 +39,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Invoices"
+                      "Entity": "Receivables"
                     }
                   },
                   "Property": "Outstanding"
                 }
               },
-              "queryRef": "Invoices.Outstanding",
+              "queryRef": "Receivables.Outstanding",
               "nativeQueryRef": "Outstanding"
             }
           ]
@@ -58,7 +58,7 @@
               "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Invoices"
+                    "Entity": "Receivables"
                   }
                 },
                 "Property": "Aging Bucket"
@@ -79,7 +79,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#0E7C86'"
+                      "Value": "'#81B29A'"
                     }
                   }
                 }
@@ -87,7 +87,153 @@
             }
           },
           "selector": {
-            "metadata": "Invoices.Outstanding"
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "Receivables"
+                          }
+                        },
+                        "Property": "Aging Bucket"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "'Not due'"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E9B44C'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "Receivables"
+                          }
+                        },
+                        "Property": "Aging Bucket"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "'1-30 days'"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#E07A5F'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "Receivables"
+                          }
+                        },
+                        "Property": "Aging Bucket"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "'31-90 days'"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#B23A48'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "scopeId": {
+                  "Comparison": {
+                    "ComparisonKind": 0,
+                    "Left": {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Entity": "Receivables"
+                          }
+                        },
+                        "Property": "Aging Bucket"
+                      }
+                    },
+                    "Right": {
+                      "Literal": {
+                        "Value": "'Over 90 days'"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           }
         }
       ],
@@ -139,7 +285,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Outstanding by aging bucket'"
+                  "Value": "'Outstanding by age'"
                 }
               }
             }

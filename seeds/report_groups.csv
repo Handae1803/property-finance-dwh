@@ -1,0 +1,8 @@
+report_group,report_group_name,section,report_group_order
+A. Nguồn thu,Operating receipts,Revenue,1
+B.I,Management & administration,Expense,2
+B.II,Services & operations,Expense,3
+B.III,Energy,Expense,4
+B.IV,Repairs & maintenance,Expense,5
+B.V,Capital expenditure,Expense,6
+B.VI,Contingency,Expense,7

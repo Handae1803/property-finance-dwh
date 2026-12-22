@@ -77,7 +77,7 @@ table 'Date'
 					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
 					Selected = Table.SelectColumns(Headers, {"date_day", "month_start", "year", "quarter", "month"}),
 					Typed = Table.TransformColumnTypes(Selected, {{"date_day", type date}, {"month_start", type date}, {"year", Int64.Type}, {"quarter", Int64.Type}, {"month", Int64.Type}}, "en-US"),
-					Added0 = Table.AddColumn(Typed, "Year Month", each Date.ToText([month_start], "MMM yyyy", "en-US"), type text),
+					Added0 = Table.AddColumn(Typed, "Year Month", each Date.ToText([month_start], "MMM yy", "en-US"), type text),
 					Added1 = Table.AddColumn(Added0, "Year Month Key", each [year] * 100 + [month], Int64.Type),
 					Renamed = Table.RenameColumns(Added1, {{"date_day", "Date"}, {"month_start", "Month Start"}, {"year", "Year"}, {"quarter", "Quarter"}, {"month", "Month"}})
 				in

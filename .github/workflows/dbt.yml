@@ -46,7 +46,7 @@ jobs:
       - name: Build models, snapshots and run all tests
         run: dbt build --profiles-dir .
       - name: Build again to exercise the incremental model
-        run: dbt build --profiles-dir . --select fct_payments+
+        run: dbt build --profiles-dir . --select fct_spend+
       - name: Generate docs site
         run: |
           dbt docs generate --profiles-dir . --static

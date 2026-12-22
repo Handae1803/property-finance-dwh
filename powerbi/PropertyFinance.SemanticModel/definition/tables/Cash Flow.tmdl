@@ -1,0 +1,142 @@
+table 'Cash Flow'
+	lineageTag: 013f11a8-50a7-1146-313d-88bf6672d9df
+
+	/// Fees collected.
+	measure 'Cash In' = SUM ( 'Cash Flow'[Cash In Value] )
+		formatString: #,0
+		displayFolder: Cash flow
+		lineageTag: d238ccd1-3103-6c8c-de98-6f5320bea968
+
+	/// Approved spending.
+	measure 'Cash Out' = SUM ( 'Cash Flow'[Cash Out Value] )
+		formatString: #,0
+		displayFolder: Cash flow
+		lineageTag: 6f95098e-2137-63d4-449c-e708510c35ef
+
+	/// Cash in minus cash out.
+	measure 'Net Cash Flow' = [Cash In] - [Cash Out]
+		formatString: #,0
+		displayFolder: Cash flow
+		lineageTag: 984fe0a1-fb66-df60-6d71-6284c43bd910
+
+	/// Expected receipts.
+	measure 'Forecast In' = SUM ( 'Cash Flow'[Forecast In Value] )
+		formatString: #,0
+		displayFolder: Forecast
+		lineageTag: 9c4d86ae-45ca-ddd0-21fa-1d101f80839e
+
+	/// Expected payments.
+	measure 'Forecast Out' = SUM ( 'Cash Flow'[Forecast Out Value] )
+		formatString: #,0
+		displayFolder: Forecast
+		lineageTag: c8d7c142-f5ee-bff2-52ff-fa5cbea349f2
+
+	/// Expected net cash flow.
+	measure 'Forecast Net' = [Forecast In] - [Forecast Out]
+		formatString: #,0
+		displayFolder: Forecast
+		lineageTag: 1f41beb9-52f8-30a1-cf96-9685bee3c6b1
+
+	/// Running total of net cash flow over the selected period.
+	measure 'Cumulative Net Cash Flow' =
+			VAR lastData = CALCULATE ( MAX ( 'Cash Flow'[Month Start] ), REMOVEFILTERS (), NOT ISBLANK ( 'Cash Flow'[Cash In Value] ) )
+			VAR lastDay = MAX ( 'Date'[Date] )
+			RETURN
+			    IF (
+			        MIN ( 'Date'[Date] ) > lastData,
+			        BLANK (),
+			        CALCULATE ( [Net Cash Flow], FILTER ( ALLSELECTED ( 'Date' ), 'Date'[Date] <= lastDay ) )
+			    )
+		formatString: #,0
+		displayFolder: Cash flow
+		lineageTag: f2216047-c0a2-f948-4e1c-431e24cfad79
+
+	/// Cash In in millions of VND.
+	measure 'Cash In m' = DIVIDE ( [Cash In], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: 7e89ca4e-e0f0-c4e1-ead3-caace68cb5c5
+
+	/// Cash Out in millions of VND.
+	measure 'Cash Out m' = DIVIDE ( [Cash Out], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: e05ddfde-50b0-30df-75b1-d1d2d130763a
+
+	/// Net Cash Flow in millions of VND.
+	measure 'Net Cash Flow m' = DIVIDE ( [Net Cash Flow], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: cdb609f6-b516-b471-f71f-ea49b5e185df
+
+	column 'Project ID'
+		dataType: string
+		isHidden
+		lineageTag: a0511bbf-58a5-fadd-44dd-25b5a8f25f14
+		summarizeBy: none
+		sourceColumn: Project ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Start'
+		dataType: dateTime
+		isHidden
+		lineageTag: 31b17beb-045e-920e-88b2-3150b1f476e0
+		summarizeBy: none
+		sourceColumn: Month Start
+
+		annotation SummarizationSetBy = User
+
+	column 'Cash In Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 873cddb4-8053-63fd-e253-e1d96e7c895e
+		summarizeBy: none
+		sourceColumn: Cash In Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Cash Out Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 95bc53e8-f2bd-057b-1456-fbd790758a12
+		summarizeBy: none
+		sourceColumn: Cash Out Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Forecast In Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 7d91d37f-999d-72fa-eddd-1e9a45b5e52d
+		summarizeBy: none
+		sourceColumn: Forecast In Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Forecast Out Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 3ea16379-a2d4-0c33-6df0-3a18f849d6ca
+		summarizeBy: none
+		sourceColumn: Forecast Out Value
+
+		annotation SummarizationSetBy = User
+
+	partition 'Cash Flow' = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "rpt_cashflow_monthly.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"project_id", "month_start", "cash_in", "cash_out", "forecast_in", "forecast_out"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"project_id", type text}, {"month_start", type date}, {"cash_in", type number}, {"cash_out", type number}, {"forecast_in", type number}, {"forecast_out", type number}}, "en-US"),
+					Renamed = Table.RenameColumns(Typed, {{"project_id", "Project ID"}, {"month_start", "Month Start"}, {"cash_in", "Cash In Value"}, {"cash_out", "Cash Out Value"}, {"forecast_in", "Forecast In Value"}, {"forecast_out", "Forecast Out Value"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

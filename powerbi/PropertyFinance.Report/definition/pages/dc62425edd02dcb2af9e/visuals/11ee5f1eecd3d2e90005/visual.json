@@ -6,7 +6,7 @@
     "y": 92,
     "z": 300,
     "height": 84,
-    "width": 405.3333333333333,
+    "width": 194.66666666666666,
     "tabOrder": 300
   },
   "visual": {
@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Payments"
+                      "Entity": "Cash Flow"
                     }
                   },
                   "Property": "Cash In"
                 }
               },
-              "queryRef": "Payments.Cash In",
+              "queryRef": "Cash Flow.Cash In",
               "nativeQueryRef": "Cash In"
             }
           ]

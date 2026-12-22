@@ -166,9 +166,8 @@
                 "color": "#0F2A47"
               }
             },
-            "fontSize": 22,
-            "fontFamily": "Segoe UI Semibold",
-            "labelDisplayUnits": 1
+            "fontSize": 20,
+            "fontFamily": "Segoe UI Semibold"
           }
         ],
         "categoryLabels": [

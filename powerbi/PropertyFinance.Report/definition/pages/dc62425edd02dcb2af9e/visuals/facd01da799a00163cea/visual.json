@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "facd01da799a00163cea",
   "position": {
-    "x": 858.6666666666666,
+    "x": 437.3333333333333,
     "y": 92,
     "z": 302,
     "height": 84,
-    "width": 405.3333333333333,
+    "width": 194.66666666666666,
     "tabOrder": 302
   },
   "visual": {
@@ -20,13 +20,13 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Payments"
+                      "Entity": "Cash Flow"
                     }
                   },
                   "Property": "Net Cash Flow"
                 }
               },
-              "queryRef": "Payments.Net Cash Flow",
+              "queryRef": "Cash Flow.Net Cash Flow",
               "nativeQueryRef": "Net Cash Flow"
             }
           ]

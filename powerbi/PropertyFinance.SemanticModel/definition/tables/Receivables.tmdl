@@ -1,0 +1,203 @@
+table Receivables
+	lineageTag: c5ed89d8-717e-fc07-49dd-72d84b57a4e4
+
+	/// Fees billed for the fee months in context.
+	measure 'Billed' = SUM ( Receivables[Billed Value] )
+		formatString: #,0
+		displayFolder: Collection
+		lineageTag: ef25d117-eed2-0765-8eca-c770dd54c42c
+
+	/// Collected so far against those fees.
+	measure 'Collected' = SUM ( Receivables[Collected Value] )
+		formatString: #,0
+		displayFolder: Collection
+		lineageTag: 224e7b14-4bb8-3e98-9abc-da9b04113679
+
+	/// Collected as a share of billed.
+	measure 'Collection Rate' = DIVIDE ( [Collected], [Billed] )
+		formatString: 0.0%
+		displayFolder: Collection
+		lineageTag: b58941a0-c689-3ccb-a4a5-6dcf7ccb7b8b
+
+	/// Share of unit-months fully paid.
+	measure 'Paid-in-Full Rate' = DIVIDE ( CALCULATE ( COUNTROWS ( Receivables ), Receivables[Remaining Value] = 0 ), COUNTROWS ( Receivables ) )
+		formatString: 0.0%
+		displayFolder: Collection
+		lineageTag: 1c66472b-b496-af53-7585-5b24811cdaa0
+
+	/// Unpaid balance as of the reporting date.
+	measure 'Outstanding' = VAR x = SUM ( Receivables[Remaining Value] ) RETURN IF ( x <> 0, x )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: c5188a8e-0e8d-3d61-e7b7-26ddab6911d1
+
+	/// Unpaid after the due date.
+	measure 'Overdue' = CALCULATE ( [Outstanding], Receivables[Days Overdue] > 0 )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: 570a371c-b7e9-0a7a-751a-3744c5985798
+
+	/// More than 90 days past due.
+	measure 'Overdue 90+' = CALCULATE ( [Outstanding], Receivables[Aging Bucket] = "Over 90 days" )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: 10fd2502-7f02-1599-4d3e-46e5d7dafa04
+
+	/// Overdue as a share of outstanding.
+	measure 'Overdue Share' = DIVIDE ( [Overdue], [Outstanding] )
+		formatString: 0.0%
+		displayFolder: Receivables
+		lineageTag: 36700b6a-9233-38bc-8c19-dd36f4b3665d
+
+	/// Apartments with an unpaid balance.
+	measure 'Units with Debt' = CALCULATE ( DISTINCTCOUNT ( Receivables[Unit] ), Receivables[Remaining Value] > 0 )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: bcb452f5-67ad-32f8-88a4-179da9524a53
+
+	/// Unit-months not fully paid.
+	measure 'Unpaid Months' = CALCULATE ( COUNTROWS ( Receivables ), Receivables[Remaining Value] > 0 )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: c896306a-5d48-567d-a361-af74e72cdbb4
+
+	/// Oldest unpaid fee, in days past due.
+	measure 'Max Days Overdue' = CALCULATE ( MAX ( Receivables[Days Overdue] ), Receivables[Remaining Value] > 0 )
+		formatString: #,0
+		displayFolder: Receivables
+		lineageTag: 4900b64f-0a52-ed7b-73e2-850b0559ea88
+
+	/// Billed in millions of VND.
+	measure 'Billed m' = DIVIDE ( [Billed], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: ee8153bf-506e-5e21-b48b-02e06caa9d9e
+
+	/// Collected in millions of VND.
+	measure 'Collected m' = DIVIDE ( [Collected], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: 68065e31-ef95-81fd-c640-2cdd0c8e05be
+
+	/// Outstanding in millions of VND.
+	measure 'Outstanding m' = DIVIDE ( [Outstanding], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: 56a9f340-46bc-98a3-3392-12b790cd54a3
+
+	column 'Debt ID'
+		dataType: string
+		isHidden
+		lineageTag: 01a36f40-b429-54e5-9de4-6f3266bb82bd
+		summarizeBy: none
+		sourceColumn: Debt ID
+
+		annotation SummarizationSetBy = User
+
+	column 'Project ID'
+		dataType: string
+		isHidden
+		lineageTag: 865b3302-1bf8-aed7-7218-1e08cb99301b
+		summarizeBy: none
+		sourceColumn: Project ID
+
+		annotation SummarizationSetBy = User
+
+	column Unit
+		dataType: string
+		lineageTag: 83b03163-9bca-466a-0229-1c082d662feb
+		summarizeBy: none
+		sourceColumn: Unit
+
+		annotation SummarizationSetBy = User
+
+	column 'Fee Month'
+		dataType: dateTime
+		isHidden
+		lineageTag: 0956e4ee-7a02-232e-b958-836a08dccee7
+		summarizeBy: none
+		sourceColumn: Fee Month
+
+		annotation SummarizationSetBy = User
+
+	column 'Due Date'
+		dataType: dateTime
+		formatString: dd/MM/yyyy
+		lineageTag: f0ebb4f9-c3f6-0a1c-577a-444e0ebe11cb
+		summarizeBy: none
+		sourceColumn: Due Date
+
+		annotation SummarizationSetBy = User
+
+	column 'Billed Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 7128ec42-44ec-9dfd-7abb-ae02fb5f9d31
+		summarizeBy: none
+		sourceColumn: Billed Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Collected Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 0b2d664b-05a6-192c-1eb7-0b27c88f3238
+		summarizeBy: none
+		sourceColumn: Collected Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Remaining Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: c87973ad-74d1-1fa6-8cd2-309d9fd84aee
+		summarizeBy: none
+		sourceColumn: Remaining Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Days Overdue'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 340289da-1300-b0d9-bc39-50e545f89f2e
+		summarizeBy: none
+		sourceColumn: Days Overdue
+
+		annotation SummarizationSetBy = User
+
+	column 'Aging Bucket'
+		dataType: string
+		lineageTag: 8e7acf5b-d2a2-f698-9d4e-2c56e7bda95f
+		summarizeBy: none
+		sourceColumn: Aging Bucket
+		sortByColumn: 'Aging Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Aging Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 903cf1b4-cd63-6f58-93d6-ded002895ec1
+		summarizeBy: none
+		sourceColumn: Aging Order
+
+		annotation SummarizationSetBy = User
+
+	partition Receivables = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "fct_receivables.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"debt_id", "project_id", "unit_id", "fee_month", "due_date", "receivable", "collected", "remaining", "days_overdue", "aging_bucket"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"debt_id", type text}, {"project_id", type text}, {"unit_id", type text}, {"fee_month", type date}, {"due_date", type date}, {"receivable", type number}, {"collected", type number}, {"remaining", type number}, {"days_overdue", Int64.Type}, {"aging_bucket", type text}}, "en-US"),
+					Added0 = Table.AddColumn(Typed, "Aging Order", each List.PositionOf({"Paid", "Not due", "1-30 days", "31-90 days", "Over 90 days"}, [aging_bucket]), Int64.Type),
+					Renamed = Table.RenameColumns(Added0, {{"debt_id", "Debt ID"}, {"project_id", "Project ID"}, {"unit_id", "Unit"}, {"fee_month", "Fee Month"}, {"due_date", "Due Date"}, {"receivable", "Billed Value"}, {"collected", "Collected Value"}, {"remaining", "Remaining Value"}, {"days_overdue", "Days Overdue"}, {"aging_bucket", "Aging Bucket"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

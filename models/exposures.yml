@@ -6,16 +6,18 @@ exposures:
     type: dashboard
     maturity: medium
     description: >
-      Power BI report used by the finance team and building managers: budget vs. actual,
-      monthly cash flow and receivable aging per building. Loads the CSVs written by
-      scripts/export_for_powerbi.py.
+      Power BI report for the finance team and building managers: revenue and expense
+      against budget, cash flow (actual and forecast), receivables and collection rate per
+      building. Loads the CSVs written by scripts/export_for_powerbi.py.
     owner:
       name: Nghia Nguyen
       email: nhhnghia.w@gmail.com
     depends_on:
+      - ref('dim_date')
+      - ref('dim_project')
+      - ref('dim_unit')
+      - ref('dim_budget_code')
+      - ref('fct_receivables')
+      - ref('fct_fee_periods')
       - ref('rpt_budget_vs_actual')
       - ref('rpt_cashflow_monthly')
-      - ref('rpt_receivable_aging')
-      - ref('dim_project')
-      - ref('dim_account')
-      - ref('dim_date')

@@ -16,9 +16,9 @@ vars:
   # Reporting date for receivable aging; the synthetic data runs to mid-December 2026.
   as_of_date: "2026-12-15"
   start_date: "2025-01-01"
-  end_date: "2027-01-01"
-  # fct_payments reprocesses this many days on each incremental run (late-arriving payments).
-  payment_lookback_days: 7
+  end_date: "2027-07-01"  # covers the cash-flow forecast
+  # fct_spend reprocesses this many months on each incremental run (requests approved late).
+  spend_lookback_months: 2
 
 models:
   property_finance:
@@ -42,6 +42,13 @@ models:
       finance:
         +schema: finance
         +tags: ["finance"]
+
+seeds:
+  property_finance:
+    +schema: reference
+    +docs: {node_color: "#C9C9C9"}
+    fee_code_map:
+      +column_types: {fee_name: varchar, budget_code: varchar}
 
 data_tests:
   property_finance:

@@ -10,11 +10,11 @@ table Project
 
 		annotation SummarizationSetBy = User
 
-	column Project
+	column Building
 		dataType: string
-		lineageTag: 76a27c63-bd29-132b-bb36-d527631299b8
+		lineageTag: ee40ea6d-0f5d-fabd-6f7b-d05128721f15
 		summarizeBy: none
-		sourceColumn: Project
+		sourceColumn: Building
 
 		annotation SummarizationSetBy = User
 
@@ -23,23 +23,6 @@ table Project
 		lineageTag: 003eb1c0-d056-718e-aa7b-8ab791780404
 		summarizeBy: none
 		sourceColumn: District
-
-		annotation SummarizationSetBy = User
-
-	column City
-		dataType: string
-		lineageTag: f6de165c-d255-486d-ce10-82c6e442b089
-		summarizeBy: none
-		sourceColumn: City
-
-		annotation SummarizationSetBy = User
-
-	column 'Handover Date'
-		dataType: dateTime
-		formatString: dd/MM/yyyy
-		lineageTag: 9e8f60f6-485f-c67b-aaf6-7e33cf81a8a0
-		summarizeBy: none
-		sourceColumn: Handover Date
 
 		annotation SummarizationSetBy = User
 
@@ -61,24 +44,15 @@ table Project
 
 		annotation SummarizationSetBy = User
 
-	column 'Total Area m2'
-		dataType: double
-		formatString: #,0
-		lineageTag: f8f4ceff-887f-1813-f63c-e8e16ec472f9
-		summarizeBy: none
-		sourceColumn: Total Area m2
-
-		annotation SummarizationSetBy = User
-
 	partition Project = m
 		mode: import
 		source =
 				let
 					Source = Csv.Document(File.Contents(DataFolder & "dim_project.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
 					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
-					Selected = Table.SelectColumns(Headers, {"project_id", "project_name", "district", "city", "handover_date", "total_units", "mgmt_fee_per_m2", "total_area_m2"}),
-					Typed = Table.TransformColumnTypes(Selected, {{"project_id", type text}, {"project_name", type text}, {"district", type text}, {"city", type text}, {"handover_date", type date}, {"total_units", Int64.Type}, {"mgmt_fee_per_m2", type number}, {"total_area_m2", type number}}, "en-US"),
-					Renamed = Table.RenameColumns(Typed, {{"project_id", "Project ID"}, {"project_name", "Project"}, {"district", "District"}, {"city", "City"}, {"handover_date", "Handover Date"}, {"total_units", "Total Units"}, {"mgmt_fee_per_m2", "Mgmt Fee per m2"}, {"total_area_m2", "Total Area m2"}})
+					Selected = Table.SelectColumns(Headers, {"project_id", "project_name", "district", "total_units", "mgmt_fee_per_m2"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"project_id", type text}, {"project_name", type text}, {"district", type text}, {"total_units", Int64.Type}, {"mgmt_fee_per_m2", type number}}, "en-US"),
+					Renamed = Table.RenameColumns(Typed, {{"project_id", "Project ID"}, {"project_name", "Building"}, {"district", "District"}, {"total_units", "Total Units"}, {"mgmt_fee_per_m2", "Mgmt Fee per m2"}})
 				in
 					Renamed
 

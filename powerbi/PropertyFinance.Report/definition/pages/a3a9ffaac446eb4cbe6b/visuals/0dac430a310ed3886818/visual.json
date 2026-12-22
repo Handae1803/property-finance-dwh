@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "0dac430a310ed3886818",
   "position": {
-    "x": 964.0,
+    "x": 774.4000000000001,
     "y": 92,
     "z": 303,
     "height": 84,
-    "width": 300.0,
+    "width": 236.8,
     "tabOrder": 303
   },
   "visual": {
@@ -20,14 +20,14 @@
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Invoices"
+                      "Entity": "Receivables"
                     }
                   },
-                  "Property": "Units with Debt"
+                  "Property": "Overdue Share"
                 }
               },
-              "queryRef": "Invoices.Units with Debt",
-              "nativeQueryRef": "Units with Debt"
+              "queryRef": "Receivables.Overdue Share",
+              "nativeQueryRef": "Overdue Share"
             }
           ]
         }

@@ -1,8 +1,0 @@
-{
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
-  "name": "a3e2c691420861a16e95",
-  "displayName": "Budget vs Actual",
-  "displayOption": "FitToPage",
-  "height": 720,
-  "width": 1280
-}

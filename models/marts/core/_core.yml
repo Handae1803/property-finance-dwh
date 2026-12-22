@@ -61,22 +61,37 @@ models:
       - {name: area_m2, data_type: "decimal(10,1)", description: Floor area used for the management fee.}
       - {name: unit_type, data_type: varchar, description: 1BR, 2BR or 3BR.}
 
-  - name: dim_account
-    description: Chart of accounts used in budgets, spending and billing.
+  - name: dim_budget_code
+    description: >
+      Leaf codes of the budget catalog (the hub's catalog table), with their group, section
+      (revenue or expense) and the cash-flow report group they roll up to.
     config:
       contract: {enforced: true}
     columns:
-      - name: account_code
+      - name: budget_code
         data_type: varchar
-        description: R1xx for revenue, E2xx-E6xx for expense. Primary key.
+        description: Catalog code, e.g. RM.AP or ESS.SE. Primary key.
         constraints: [{type: not_null}, {type: primary_key}]
         data_tests: [unique]
-      - {name: account_name, data_type: varchar}
-      - name: account_type
+      - {name: code_name, data_type: varchar}
+      - name: kind
         data_type: varchar
+        description: revenue (DOANH THU) or expense (CHI PHÍ).
         data_tests:
           - accepted_values: {arguments: {values: ['revenue', 'expense']}}
-      - {name: account_group, data_type: varchar, description: Reporting group used on the dashboard.}
+      - {name: section, data_type: varchar, description: Revenue or Expense, for report headings.}
+      - {name: section_order, data_type: integer}
+      - {name: group_code, data_type: varchar, description: Parent group in the catalog, e.g. ESS.}
+      - {name: group_name, data_type: varchar}
+      - {name: group_order, data_type: integer}
+      - name: report_group_name
+        data_type: varchar
+        description: Line of the cash-flow report (A. receipts, B.I-B.VI payments).
+        data_tests: [not_null]
+      - {name: report_group_order, data_type: integer}
+      - {name: fund, data_type: varchar, description: Operating fund or Maintenance fund.}
+      - {name: accounting_code, data_type: varchar, description: Code in the accounting system.}
+      - {name: sort_order, data_type: integer}
       - name: cash_sign
         data_type: integer
         description: +1 for revenue, -1 for expense.

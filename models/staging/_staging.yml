@@ -12,65 +12,103 @@ models:
       - name: project_id
         data_tests:
           - relationships: {arguments: {to: ref('stg_projects'), field: project_id}}
-  - name: stg_accounts
+  - name: stg_budget_catalog
     columns:
-      - name: account_code
+      - name: budget_code
         data_tests: [unique, not_null]
-      - name: account_type
+      - name: kind
         data_tests:
+          - not_null
           - accepted_values: {arguments: {values: ['revenue', 'expense']}}
-  - name: stg_budget_lines
-    description: One row per project, account and month of the approved budget.
+  - name: stg_budgets
+    description: One row per approved budget line and month (unpivoted from t1..t12).
     data_tests:
       - unique_combination:
-          arguments: {columns: [project_id, account_code, budget_month]}
+          arguments: {columns: [project_id, budget_code, budget_month]}
     columns:
-      - name: account_code
+      - name: budget_code
         data_tests:
-          - relationships: {arguments: {to: ref('stg_accounts'), field: account_code}}
-      - name: status
-        data_tests:
-          - accepted_values: {arguments: {values: ['approved']}}
-  - name: stg_spend_requests
+          - relationships: {arguments: {to: ref('stg_budget_catalog'), field: budget_code}}
+      - name: budget_amount
+        data_tests: [non_negative]
+  - name: stg_spends
     columns:
-      - name: request_id
+      - name: spend_id
         data_tests: [unique, not_null]
-      - name: account_code
+      - name: budget_code
         data_tests:
-          - relationships: {arguments: {to: ref('stg_accounts'), field: account_code}}
+          - relationships: {arguments: {to: ref('stg_budget_catalog'), field: budget_code}}
       - name: status
         data_tests:
-          - accepted_values: {arguments: {values: ['approved', 'rejected', 'pending']}}
+          - accepted_values: {arguments: {values: ['approved', 'pending', 'rejected', 'deleted']}}
       - name: amount
         data_tests: [non_negative]
-  - name: stg_invoices
+  - name: stg_debts
+    description: Live unit-month debts; soft-deleted re-imports are dropped.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [project_id, unit_id, fee_month]}
     columns:
-      - name: invoice_id
+      - name: debt_id
         data_tests: [unique, not_null]
       - name: unit_id
         data_tests:
           - relationships: {arguments: {to: ref('stg_units'), field: unit_id}}
-      - name: account_code
-        data_tests: [not_null]
-  - name: stg_payments
+  - name: stg_debt_fees
     columns:
-      - name: payment_id
+      - name: debt_fee_id
         data_tests: [unique, not_null]
-      - name: invoice_id
+  - name: stg_fee_periods
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [project_id, fee_month]}
+  - name: stg_cashflow_forecast
+    columns:
+      - name: group_code
         data_tests:
-          - relationships: {arguments: {to: ref('stg_invoices'), field: invoice_id}}
+          - relationships: {arguments: {to: ref('stg_budget_catalog'), field: budget_code}}
 
 unit_tests:
-  - name: stg_payments_drops_duplicate_exports
-    description: The billing export sometimes contains the same payment twice; staging keeps one row.
-    model: stg_payments
+  - name: stg_budgets_unpivots_approved_lines
+    description: >
+      Budget lines come one column per month. Staging keeps approved lines only (any case,
+      stray spaces), cleans the code and returns one row per month, blank cells as zero.
+    model: stg_budgets
     given:
-      - input: source('raw', 'payments')
+      - input: source('raw', 'budgets')
         rows:
-          - {payment_id: "PAY-1", invoice_id: "INV-1", payment_date: "2026-03-05", amount: "500000", method: " Bank_Transfer ", _loaded_at: "2026-03-06 01:00:00"}
-          - {payment_id: "PAY-1 ", invoice_id: "INV-1", payment_date: "2026-03-05", amount: "500000", method: "bank_transfer", _loaded_at: "2026-03-06 02:00:00"}
-          - {payment_id: "PAY-2", invoice_id: "INV-2", payment_date: "2026-03-07", amount: "250000", method: "CASH", _loaded_at: "2026-03-08 01:00:00"}
+          - {id: B1, project_id: "sun", code: " ess.se", budget_type: Monthly, year: "2026", status: "Approved ",
+             t1: "100", t2: "", t3: "100", t4: "100", t5: "100", t6: "100", t7: "100", t8: "100", t9: "100",
+             t10: "100", t11: "100", t12: "100"}
+          - {id: B2, project_id: "SUN", code: "ESS.SE", budget_type: Monthly, year: "2026", status: draft,
+             t1: "999", t2: "999", t3: "999", t4: "999", t5: "999", t6: "999", t7: "999", t8: "999", t9: "999",
+             t10: "999", t11: "999", t12: "999"}
     expect:
       rows:
-        - {payment_id: PAY-1, invoice_id: INV-1, amount: 500000, method: bank_transfer}
-        - {payment_id: PAY-2, invoice_id: INV-2, amount: 250000, method: cash}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-01-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-02-01, budget_amount: 0}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-03-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-04-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-05-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-06-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-07-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-08-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-09-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-10-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-11-01, budget_amount: 100}
+        - {budget_id: B1, project_id: SUN, budget_code: ESS.SE, budget_month: 2026-12-01, budget_amount: 100}
+
+  - name: stg_debts_drops_removed_reimports
+    description: A unit-month imported twice keeps only the live row; blank money cells become zero.
+    model: stg_debts
+    given:
+      - input: source('raw', 'debts')
+        rows:
+          - {id: D1, project_id: SUN, unit_code: "sun-a0201 ", fee_month: "2026-11", receivable: "1500000",
+             collected: "", remaining: "1500000", prepaid: "false", removed: "false", source_file: new.xlsx}
+          - {id: D0, project_id: SUN, unit_code: "SUN-A0201", fee_month: "2026-11", receivable: "1500000",
+             collected: "0", remaining: "1500000", prepaid: "false", removed: "true", source_file: old.xlsx}
+    expect:
+      rows:
+        - {debt_id: D1, unit_id: SUN-A0201, fee_month: 2026-11-01, receivable: 1500000, collected: 0,
+           remaining: 1500000}

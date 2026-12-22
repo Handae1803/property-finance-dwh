@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "c2ed6c746df91559d2cc",
   "position": {
-    "x": 648,
-    "y": 192,
-    "z": 1200,
-    "height": 512,
-    "width": 616,
-    "tabOrder": 1200
+    "x": 648.0,
+    "y": 456.0,
+    "z": 1300,
+    "height": 248.0,
+    "width": 616.0,
+    "tabOrder": 1300
   },
   "visual": {
     "visualType": "tableEx",
@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Invoices"
+                      "Entity": "Receivables"
                     }
                   },
-                  "Property": "Unit ID"
+                  "Property": "Unit"
                 }
               },
-              "queryRef": "Invoices.Unit ID",
-              "nativeQueryRef": "Unit ID"
+              "queryRef": "Receivables.Unit",
+              "nativeQueryRef": "Unit"
             },
             {
               "field": {
@@ -37,39 +37,56 @@
                       "Entity": "Project"
                     }
                   },
-                  "Property": "Project"
+                  "Property": "Building"
                 }
               },
-              "queryRef": "Project.Project",
-              "nativeQueryRef": "Project"
+              "queryRef": "Project.Building",
+              "nativeQueryRef": "Building"
             },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Invoices"
+                      "Entity": "Receivables"
                     }
                   },
-                  "Property": "Open Invoices"
+                  "Property": "Unpaid Months"
                 }
               },
-              "queryRef": "Invoices.Open Invoices",
-              "nativeQueryRef": "Open Invoices"
+              "queryRef": "Receivables.Unpaid Months",
+              "nativeQueryRef": "Unpaid Months",
+              "displayName": "Months"
             },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Invoices"
+                      "Entity": "Receivables"
                     }
                   },
-                  "Property": "Outstanding"
+                  "Property": "Max Days Overdue"
                 }
               },
-              "queryRef": "Invoices.Outstanding",
-              "nativeQueryRef": "Outstanding"
+              "queryRef": "Receivables.Max Days Overdue",
+              "nativeQueryRef": "Max Days Overdue",
+              "displayName": "Max days"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Receivables"
+                    }
+                  },
+                  "Property": "Outstanding m"
+                }
+              },
+              "queryRef": "Receivables.Outstanding m",
+              "nativeQueryRef": "Outstanding m",
+              "displayName": "Owed (m)"
             }
           ]
         }
@@ -81,15 +98,16 @@
               "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Invoices"
+                    "Entity": "Receivables"
                   }
                 },
-                "Property": "Outstanding"
+                "Property": "Outstanding m"
               }
             },
             "direction": "Descending"
           }
-        ]
+        ],
+        "isDefaultSort": true
       }
     },
     "visualContainerObjects": {
@@ -106,7 +124,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Apartments with an unpaid balance'"
+                  "Value": "'Apartments that owe the most'"
                 }
               }
             }

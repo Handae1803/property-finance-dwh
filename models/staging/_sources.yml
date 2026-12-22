@@ -2,7 +2,9 @@ version: 2
 
 sources:
   - name: raw
-    description: Files exported from the budget workbook and the billing system, loaded as text by scripts/load_raw.py.
+    description: >
+      Tables exported from the operations hub (Supabase/PostgreSQL), loaded as text by
+      scripts/load_raw.py. The layout follows the hub; the data is synthetic.
     schema: raw
     config:
       loaded_at_field: _loaded_at
@@ -14,13 +16,23 @@ sources:
         description: One row per residential building under management.
       - name: units
         description: One row per apartment.
-      - name: accounts
-        description: Chart of accounts used in budgets and spending.
-      - name: budget_lines
-        description: Approved budget, one wide row per project, fiscal year and account (columns m01-m12).
-      - name: spend_requests
-        description: Spending requests raised by building managers, with approval status.
-      - name: invoices
-        description: Monthly fee invoices per apartment (management and parking).
-      - name: payments
-        description: Payments received against invoices. The export sometimes contains the same payment twice.
+      - name: budget_catalog
+        description: >
+          Budget codes. Group rows (is_group) and leaf codes; kind is DOANH THU (revenue)
+          or CHI PHÍ (expense); report_group places the code on the cash-flow report.
+      - name: budgets
+        description: >
+          Budget lines, one wide row per building, year and code, with one column per month
+          (t1..t12). Status is draft, approved or deleted; only approved lines count.
+      - name: spends
+        description: Spending requests against a budget line; status Pending, Approved, Rejected or Deleted.
+      - name: debts
+        description: >
+          What each apartment owes per fee month (receivable, collected, remaining). A re-import
+          leaves the old row with removed = true.
+      - name: debt_fees
+        description: Fee lines of each debt (management fee, car parking, motorbike parking).
+      - name: fee_periods
+        description: Monthly roll-forward of receivables per building (opening, billed, collected, closing).
+      - name: cashflow_forecast
+        description: Expected receipts and payments per building, month and budget group.

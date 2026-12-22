@@ -1,0 +1,191 @@
+table 'Budget vs Actual'
+	lineageTag: 65ad8a2e-1bab-cc01-d9f7-618267b4eb62
+
+	/// Approved budget (VND).
+	measure 'Budget Amount' = SUM ( 'Budget vs Actual'[Budget Value] )
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: fecfcc2d-728a-6a13-2ebc-2756e8302326
+
+	/// Revenue billed or expense approved (VND).
+	measure 'Actual Amount' = SUM ( 'Budget vs Actual'[Actual Value] )
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: 76573212-5daf-5304-0931-abd20a61bd7d
+
+	/// Revenue target.
+	measure 'Revenue Budget' = CALCULATE ( [Budget Amount], 'Budget Code'[Section] = "Revenue" )
+		formatString: #,0
+		displayFolder: Revenue
+		lineageTag: bfe4152c-93f7-cb17-db4c-09ce4cdd4020
+
+	/// Fees billed.
+	measure 'Revenue' = CALCULATE ( [Actual Amount], 'Budget Code'[Section] = "Revenue" )
+		formatString: #,0
+		displayFolder: Revenue
+		lineageTag: 11c99b27-323a-16e0-2756-2babf0b5c6a8
+
+	/// Expense budget.
+	measure 'Expense Budget' = CALCULATE ( [Budget Amount], 'Budget Code'[Section] = "Expense" )
+		formatString: #,0
+		displayFolder: Expense
+		lineageTag: eb0f815e-a044-be01-6713-21e7e1a72d98
+
+	/// Approved spending.
+	measure 'Expense' = CALCULATE ( [Actual Amount], 'Budget Code'[Section] = "Expense" )
+		formatString: #,0
+		displayFolder: Expense
+		lineageTag: 1d21583c-d37e-5feb-e66b-d9250df1f71a
+
+	/// Revenue minus expense.
+	measure 'Net Surplus' = [Revenue] - [Expense]
+		formatString: #,0
+		displayFolder: Revenue
+		lineageTag: ac165332-719a-43b9-927b-966e2affe79d
+
+	/// Revenue as a share of target.
+	measure 'Revenue Achievement %' = DIVIDE ( [Revenue], [Revenue Budget] )
+		formatString: 0.0%
+		displayFolder: Revenue
+		lineageTag: 6cc2cacf-5a0c-f607-0fc9-c46eb63f5116
+
+	/// Expense as a share of budget.
+	measure 'Expense Used %' = DIVIDE ( [Expense], [Expense Budget] )
+		formatString: 0.0%
+		displayFolder: Expense
+		lineageTag: f5fdee64-26cd-761b-7286-fa086c0737e4
+
+	/// Budget within one section; planned surplus (revenue - expense) across both.
+	measure 'Budget Net' = IF ( HASONEVALUE ( 'Budget Code'[Section] ), [Budget Amount], [Revenue Budget] - [Expense Budget] )
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: eec122b6-55a3-48e4-71af-102208cdc604
+
+	/// Actual within one section; surplus (revenue - expense) across both.
+	measure 'Actual Net' = IF ( HASONEVALUE ( 'Budget Code'[Section] ), [Actual Amount], [Revenue] - [Expense] )
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: 1bf4fde6-7a50-cbf0-0d4a-9f0c6e9b98b6
+
+	/// Actual minus budget.
+	measure 'Variance' = [Actual Net] - [Budget Net]
+		formatString: #,0
+		displayFolder: Budget
+		lineageTag: 41923b7f-54d0-2db6-39d3-18e4276cba92
+
+	/// Variance as a share of budget.
+	measure 'Variance %' = DIVIDE ( [Variance], ABS ( [Budget Net] ) )
+		formatString: 0.0%
+		displayFolder: Budget
+		lineageTag: 80e4a990-b969-3915-6724-e1c2d0ee861d
+
+	/// Expense codes more than 5% over budget.
+	measure 'Over Budget Items' = COUNTROWS ( FILTER ( VALUES ( 'Budget Code'[Code] ), [Expense Budget] > 0 && [Expense] > 1.05 * [Expense Budget] ) )
+		formatString: #,0
+		displayFolder: Expense
+		lineageTag: f27f1ad2-5138-2128-8576-4b223ec9ae84
+
+	/// Budget Net in millions of VND.
+	measure 'Budget Net m' = DIVIDE ( [Budget Net], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: 4b89a7ee-91b9-f532-e6f7-53cc06be7800
+
+	/// Actual Net in millions of VND.
+	measure 'Actual Net m' = DIVIDE ( [Actual Net], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: a4361b8a-fe06-ad7b-9e8a-2fd20d2c63b1
+
+	/// Variance in millions of VND.
+	measure 'Variance m' = DIVIDE ( [Variance], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: 6a1b3381-d071-8806-37d1-b1e60e808fdb
+
+	/// Revenue in millions of VND.
+	measure 'Revenue m' = DIVIDE ( [Revenue], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: 16391820-9848-aec1-3cc7-e123d650a55c
+
+	/// Expense in millions of VND.
+	measure 'Expense m' = DIVIDE ( [Expense], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: e6c6dbef-b2d2-acfc-32ea-e0e703fb5a17
+
+	/// Net Surplus in millions of VND.
+	measure 'Net Surplus m' = DIVIDE ( [Net Surplus], 1000000 )
+		formatString: #,0
+		displayFolder: Table (VND m)
+		lineageTag: b0145159-50e7-3206-339f-e6ac2f58825b
+
+	column 'Project ID'
+		dataType: string
+		isHidden
+		lineageTag: ddf78fb0-a559-aaf1-fad4-ad31dc3d486c
+		summarizeBy: none
+		sourceColumn: Project ID
+
+		annotation SummarizationSetBy = User
+
+	column Code
+		dataType: string
+		isHidden
+		lineageTag: d5abfca6-edc9-a2fe-e7c7-4dce7135cedb
+		summarizeBy: none
+		sourceColumn: Code
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Start'
+		dataType: dateTime
+		isHidden
+		lineageTag: 2ba32d0e-7742-f90b-9951-6a857ca986fc
+		summarizeBy: none
+		sourceColumn: Month Start
+
+		annotation SummarizationSetBy = User
+
+	column 'Budget Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: a95bd6a4-943f-b4e2-d6f8-5b49ef5ff346
+		summarizeBy: none
+		sourceColumn: Budget Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Actual Value'
+		dataType: double
+		isHidden
+		formatString: #,0
+		lineageTag: 65dbe1e5-38bb-ea64-1a13-4e7115592876
+		summarizeBy: none
+		sourceColumn: Actual Value
+
+		annotation SummarizationSetBy = User
+
+	column 'Budget Status'
+		dataType: string
+		lineageTag: bb6a6cef-a9ad-85b5-79c0-2704a8b13671
+		summarizeBy: none
+		sourceColumn: Budget Status
+
+		annotation SummarizationSetBy = User
+
+	partition 'Budget vs Actual' = m
+		mode: import
+		source =
+				let
+					Source = Csv.Document(File.Contents(DataFolder & "rpt_budget_vs_actual.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+					Selected = Table.SelectColumns(Headers, {"project_id", "budget_code", "month_start", "budget_amount", "actual_amount", "budget_status"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"project_id", type text}, {"budget_code", type text}, {"month_start", type date}, {"budget_amount", type number}, {"actual_amount", type number}, {"budget_status", type text}}, "en-US"),
+					Renamed = Table.RenameColumns(Typed, {{"project_id", "Project ID"}, {"budget_code", "Code"}, {"month_start", "Month Start"}, {"budget_amount", "Budget Value"}, {"actual_amount", "Actual Value"}, {"budget_status", "Budget Status"}})
+				in
+					Renamed
+
+	annotation PBI_ResultType = Table

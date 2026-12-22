@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Cash in = payments received · cash out = spending by approval date · VND",
+                    "value": "Cash in = fees collected · cash out = approved spending · forecast from the cash-flow plan · VND",
                     "textStyle": {
                       "fontSize": "10pt",
                       "color": "#A9D6DB"

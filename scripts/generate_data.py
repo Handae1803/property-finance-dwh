@@ -1,13 +1,17 @@
 """Generate synthetic source data for a property management company.
 
-Seven residential buildings, ~1,560 apartments, two fiscal years (2025-2026).
-The files mimic what the finance team exports from spreadsheets and the
-billing system, including a few typical quality issues that the staging
-layer has to clean:
+The files follow the table layout of a real operations hub (Supabase/PostgreSQL)
+used to run seven residential buildings: a two-level budget catalog of revenue
+(DOANH THU) and expense (CHI PHÍ) codes, budget lines stored with one column per
+month (t1..t12), spending requests, unit-month debts with their fee lines, a
+monthly debt roll-forward per building, and a cash-flow forecast. Every name and
+number here is made up.
 
-- account codes and statuses typed with stray spaces and mixed case
-- payments exported twice (duplicate rows)
-- budget lines stored wide, one column per month (as in the budget workbook)
+Quality issues the staging layer has to handle, as in the real exports:
+- budget and spending codes typed with stray spaces and lower case
+- draft and deleted budget lines next to the approved ones
+- debt rows re-imported, with the old copy soft-deleted (removed = true)
+- blank money cells, statuses in mixed case
 
 Usage: python scripts/generate_data.py [--out data/raw] [--seed 42]
 """
@@ -15,17 +19,17 @@ Usage: python scripts/generate_data.py [--out data/raw] [--seed 42]
 from __future__ import annotations
 
 import argparse
-import calendar
 import csv
 import random
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 YEARS = [2025, 2026]
 AS_OF = date(2026, 12, 15)
+FORECAST_TO = date(2027, 6, 1)
 
 PROJECTS = [
-    # id, name, district, handover, blocks, floors, units per floor, fee per m2 (VND)
+    # id, name, district, handover, blocks, floors, units per floor, management fee per m2 (VND)
     ("SUN", "Sunrise Tower", "Thu Duc", "2019-06-01", 2, 25, 6, 16500),
     ("LAK", "Lakeview Residence", "District 7", "2018-03-15", 2, 20, 6, 15000),
     ("MAP", "Maple Court", "Binh Thanh", "2020-09-01", 1, 22, 8, 17000),
@@ -35,53 +39,105 @@ PROJECTS = [
     ("RIV", "Riverside Garden", "District 2", "2022-04-01", 2, 15, 6, 18500),
 ]
 
-ACCOUNTS = [
-    # code, name, type, group
-    ("R100", "Management fee", "revenue", "Operating revenue"),
-    ("R110", "Parking fee", "revenue", "Operating revenue"),
-    ("R190", "Other income", "revenue", "Other revenue"),
-    ("E200", "Staff salaries", "expense", "Personnel"),
-    ("E210", "Security service", "expense", "Outsourced services"),
-    ("E220", "Cleaning service", "expense", "Outsourced services"),
-    ("E230", "Landscaping", "expense", "Outsourced services"),
-    ("E300", "Common area electricity", "expense", "Utilities"),
-    ("E310", "Common area water", "expense", "Utilities"),
-    ("E400", "Elevator maintenance", "expense", "Maintenance"),
-    ("E410", "Fire safety maintenance", "expense", "Maintenance"),
-    ("E420", "Repairs", "expense", "Maintenance"),
-    ("E500", "Office and admin", "expense", "Administration"),
-    ("E510", "Community events", "expense", "Administration"),
-    ("E600", "Equipment purchase", "expense", "Capital expenditure"),
+REV, EXP = "DOANH THU", "CHI PHÍ"
+OPS, MAINT = "Vận hành", "Bảo trì"
+
+# Budget catalog: group rows and leaf codes, as in the hub's catalog table.
+GROUPS = [
+    ("RM", "Management fee", REV), ("RPa", "Monthly parking revenue", REV), ("RO", "Other revenue", REV),
+    ("RI", "Recovered common-area costs", REV),
+    ("EMH", "Staff & management", EXP), ("EMA", "Office & administration", EXP),
+    ("EMB", "Bank & audit", EXP), ("ESC", "Community & events", EXP), ("ESS", "Service contracts", EXP),
+    ("ESI", "Insurance", EXP), ("ESM", "M&E operation", EXP), ("EEE", "Energy - Electricity", EXP),
+    ("EEW", "Energy - Water", EXP), ("EED", "Energy - Diesel", EXP), ("ERLM", "Elevators", EXP),
+    ("ERF", "Fire safety", EXP), ("ERA", "Air-conditioning", EXP),
+    ("ERC", "CCTV", EXP), ("ERPS", "Pumps", EXP), ("ERST", "Structure & finishing works", EXP),
+    ("EN", "Capital expenditure", EXP),
+]
+# leaf: code, name, parent, report_group, fund, weight (VND m per month for an average building), budget_type
+LEAVES = [
+    ("RM.AP", "Management fee - apartments", "RM", "A. Nguồn thu", OPS, None, "Monthly"),
+    ("RPa.CA", "Car parking - monthly", "RPa", "A. Nguồn thu", OPS, None, "Monthly"),
+    ("RPa.MO", "Motorbike parking - monthly", "RPa", "A. Nguồn thu", OPS, None, "Monthly"),
+    ("RO.AD", "Advertising on common areas", "RO", "A. Nguồn thu", OPS, 15, "Monthly"),
+    ("RO.RE", "Common-area rental", "RO", "A. Nguồn thu", OPS, 22, "Monthly"),
+    ("RO.UT", "Utility recharge to tenants", "RO", "A. Nguồn thu", OPS, 9, "Monthly"),
+    ("RO.IN", "Bank interest", "RO", "A. Nguồn thu", OPS, 3, "Monthly"),
+    ("RI.CA", "Recovered common-area operating costs", "RI", "A. Nguồn thu", OPS, 12, "Monthly"),
+    ("EMH.SA", "Salaries", "EMH", "B.I", OPS, 180, "Monthly"),
+    ("EMH.SI", "Social insurance", "EMH", "B.I", OPS, 38, "Monthly"),
+    ("EMH.BO", "Bonus & allowances", "EMH", "B.I", OPS, 15, "Monthly"),
+    ("EMA.ST", "Stationery & printing", "EMA", "B.I", OPS, 4, "Monthly"),
+    ("EMA.IT", "Phone, internet & software", "EMA", "B.I", OPS, 6, "Monthly"),
+    ("EMB.BF", "Bank fees", "EMB", "B.I", OPS, 1.5, "Monthly"),
+    ("EMB.AU", "Annual audit", "EMB", "B.I", OPS, 2.5, "Yearly"),
+    ("ESC.EV", "Community events", "ESC", "B.II", OPS, 8, "Monthly"),
+    ("ESS.CL", "Cleaning contract", "ESS", "B.II", OPS, 85, "Monthly"),
+    ("ESS.SE", "Security contract", "ESS", "B.II", OPS, 110, "Monthly"),
+    ("ESS.LA", "Landscaping contract", "ESS", "B.II", OPS, 18, "Monthly"),
+    ("ESS.PC", "Pest control", "ESS", "B.II", OPS, 5, "Monthly"),
+    ("ESI.FI", "Property insurance", "ESI", "B.II", OPS, 5, "Yearly"),
+    ("ESM.CO", "M&E consumables", "ESM", "B.II", OPS, 12, "Monthly"),
+    ("EEE.CA", "Common-area electricity", "EEE", "B.III", OPS, 95, "Monthly"),
+    ("EEW.CA", "Common-area water", "EEW", "B.III", OPS, 14, "Monthly"),
+    ("EED.GE", "Generator diesel", "EED", "B.III", OPS, 4, "Monthly"),
+    ("ERLM.PM", "Elevator preventive maintenance", "ERLM", "B.IV", MAINT, 22, "Monthly"),
+    ("ERLM.RP", "Elevator repairs", "ERLM", "B.IV", MAINT, 8, "Monthly"),
+    ("ERF.PM", "Fire system preventive maintenance", "ERF", "B.IV", MAINT, 9, "Monthly"),
+    ("ERF.RP", "Fire system repairs", "ERF", "B.IV", MAINT, 3, "Monthly"),
+    ("ERA.PM", "Air-conditioner maintenance", "ERA", "B.IV", MAINT, 12, "Monthly"),
+    ("ERC.RP", "CCTV repairs", "ERC", "B.IV", MAINT, 3, "Monthly"),
+    ("ERPS.PM", "Pump maintenance", "ERPS", "B.IV", MAINT, 5, "Monthly"),
+    ("ERST.RP", "Structure & finishes repairs", "ERST", "B.IV", MAINT, 10, "Monthly"),
+    ("EN.EQ", "Equipment purchase", "EN", "B.V", OPS, 13, "Monthly"),
+    ("E#", "Emergency contingency", "", "B.VI", OPS, 10, "Monthly"),
 ]
 
+# Fee lines on the debts, named as the billing export names them; a dbt seed maps them to budget codes.
+FEE_MGMT, FEE_CAR, FEE_MOTO = "Phí quản lý", "Phí gửi xe ô tô", "Phí gửi xe máy"
+CAR_FEE, MOTO_FEE = 1_200_000, 120_000
+
 VENDORS = {
-    "E210": ["Guardian Security JSC", "SafeHome Services"],
-    "E220": ["CleanPro Vietnam", "Sparkle Facility"],
-    "E230": ["GreenLeaf Landscaping"],
-    "E300": ["City Power Company"],
-    "E310": ["City Water Supply"],
-    "E400": ["LiftCare Engineering"],
-    "E410": ["FireSafe Technical"],
-    "E420": ["QuickFix Maintenance", "BuildRight Repairs"],
-    "E500": ["OfficeMart", "PrintHub"],
-    "E510": ["EventBox"],
-    "E600": ["TechSupply Co", "OfficeMart"],
-    "E200": ["Payroll"],
+    "EMH": ["Payroll"], "EMA": ["OfficeMart", "NetLink Telecom"], "EMB": ["City Bank", "Delta Audit Co"],
+    "ESC": ["EventBox"], "ESS": ["CleanPro Vietnam", "Guardian Security JSC", "GreenLeaf Landscaping", "PestAway"],
+    "ESI": ["SafeGuard Insurance"], "ESM": ["TechSupply Co"], "EEE": ["City Power Company"],
+    "EEW": ["City Water Supply"], "EED": ["Fuel Express"], "ERLM": ["LiftCare Engineering"],
+    "ERF": ["FireSafe Technical"], "ERA": ["CoolAir Services"], "ERC": ["VisionTech"], "ERPS": ["AquaPump"],
+    "ERST": ["BuildRight Repairs"], "EN": ["TechSupply Co"], "E#": ["Various"],
 }
 
 
-def months(year: int):
-    return [date(year, m, 1) for m in range(1, 13)]
+def months(start: date, end: date):
+    d = date(start.year, start.month, 1)
+    while d <= end:
+        yield d
+        d = date(d.year + (d.month == 12), d.month % 12 + 1, 1)
+
+
+def add_months(d: date, n: int) -> date:
+    m = d.month - 1 + n
+    return date(d.year + m // 12, m % 12 + 1, 1)
 
 
 def messy(code: str, rng: random.Random) -> str:
-    """Return a code as a person might type it into a sheet."""
+    """A code as a person types it into a sheet."""
     roll = rng.random()
-    if roll < 0.05:
+    if roll < 0.04:
         return f" {code.lower()}"
-    if roll < 0.10:
+    if roll < 0.08:
         return f"{code} "
     return code
+
+
+def season(code: str, m: int) -> float:
+    """Monthly seasonality of a cost line."""
+    if code == "EEE.CA":
+        return 1.2 if m in (4, 5, 6, 7) else 0.9 if m in (12, 1) else 1.0
+    if code == "EMH.BO":
+        return 6.0 if m == 1 else 0.55
+    if code == "ESC.EV":
+        return 3.0 if m in (1, 9) else 0.6
+    return 1.0
 
 
 def write(path: Path, header: list[str], rows: list[list]):
@@ -90,7 +146,11 @@ def write(path: Path, header: list[str], rows: list[list]):
         w = csv.writer(f)
         w.writerow(header)
         w.writerows(rows)
-    print(f"{path.name:<22} {len(rows):>7,} rows")
+    print(f"{path.name:<24} {len(rows):>7,} rows")
+
+
+def money(x: float) -> int:
+    return int(round(x, -3))
 
 
 def main():
@@ -102,142 +162,223 @@ def main():
     out = Path(args.out)
 
     # Projects and units -------------------------------------------------
-    project_rows, unit_rows = [], []
-    unit_info = {}  # unit_id -> (project_id, area, has_car)
+    project_rows, unit_rows, units = [], [], {}
     for pid, name, district, handover, blocks, floors, per_floor, fee in PROJECTS:
         count = 0
         for b in range(blocks):
             block = chr(ord("A") + b)
             for fl in range(2, floors + 2):
                 for n in range(1, per_floor + 1):
-                    unit_id = f"{pid}-{block}{fl:02d}{n:02d}"
+                    code = f"{pid}-{block}{fl:02d}{n:02d}"
                     area = round(rng.choice([48, 56, 65, 72, 85, 98, 110, 125]) * rng.uniform(0.97, 1.03), 1)
-                    unit_type = "1BR" if area < 60 else "2BR" if area < 90 else "3BR"
-                    has_car = rng.random() < (0.25 if unit_type == "1BR" else 0.45 if unit_type == "2BR" else 0.7)
-                    unit_rows.append([unit_id, pid, block, fl, n, area, unit_type])
-                    unit_info[unit_id] = (pid, area, has_car)
+                    utype = "1BR" if area < 60 else "2BR" if area < 90 else "3BR"
+                    cars = 1 if rng.random() < {"1BR": 0.25, "2BR": 0.45, "3BR": 0.7}[utype] else 0
+                    unit_rows.append([code, pid, block, fl, n, area, utype])
+                    units[code] = {"pid": pid, "area": area, "cars": cars, "motos": rng.choice([1, 1, 2, 2, 2, 3]),
+                                   "payer": rng.random(), "prepay": rng.random() < 0.08}
                     count += 1
         project_rows.append([pid, name, district, "Ho Chi Minh City", handover, count, fee])
     write(out / "projects.csv",
           ["project_id", "project_name", "district", "city", "handover_date", "total_units", "mgmt_fee_per_m2"],
           project_rows)
     write(out / "units.csv", ["unit_id", "project_id", "block", "floor", "unit_no", "area_m2", "unit_type"], unit_rows)
-    write(out / "accounts.csv", ["account_code", "account_name", "account_type", "account_group"],
-          [list(a) for a in ACCOUNTS])
 
-    # Billing: invoices and payments ------------------------------------
+    # Budget catalog -----------------------------------------------------
+    cat_rows, order = [], 0
+    for gcode, gname, kind in GROUPS:
+        order += 1
+        cat_rows.append([gcode, gname, kind, gname, "", "", "true", order, "", ""])
+        for code, name, parent, rgroup, fund, _, _ in LEAVES:
+            if parent == gcode:
+                order += 1
+                cat_rows.append([code, name, kind, gname, f"FC.{code.replace('.', '')}", fund, "false", order,
+                                 rgroup, parent])
+    order += 1
+    cat_rows.append(["E#", "Emergency contingency", EXP, "Contingency", "FC.EH", OPS, "false", order, "B.VI", ""])
+    write(out / "budget_catalog.csv",
+          ["code", "name", "kind", "group_name", "fast_code", "fund", "is_group", "sort_order", "report_group",
+           "parent_code"],
+          cat_rows)
+
+    # Billing drivers per building (revenue budget and debts) ---------------
     fee_rate = {p[0]: p[7] for p in PROJECTS}
-    invoice_rows, payment_rows = [], []
-    payer_profile = {u: rng.random() for u in unit_info}  # low = slow payer
-    inv_no = pay_no = 0
-    project_revenue = {}  # (pid, year, month, account) -> billed amount
-    for year in YEARS:
-        for m in months(year):
-            if m > AS_OF:
-                continue
-            due = m + timedelta(days=14)
-            for unit_id, (pid, area, has_car) in unit_info.items():
-                lines = [("R100", "management", round(area * fee_rate[pid], -3))]
-                if has_car:
-                    lines.append(("R110", "parking", 1_200_000))
-                for account, fee_type, amount in lines:
-                    inv_no += 1
-                    invoice_id = f"INV{inv_no:07d}"
-                    invoice_rows.append([invoice_id, unit_id, m.isoformat(), fee_type, amount, due.isoformat()])
-                    key = (pid, year, m.month, account)
-                    project_revenue[key] = project_revenue.get(key, 0) + amount
-                    profile = payer_profile[unit_id]
-                    if profile < 0.04:
-                        continue  # chronic non-payer
-                    delay = int(rng.expovariate(1 / (6 if profile > 0.3 else 40)))
-                    paid_on = m + timedelta(days=3 + delay)
-                    if paid_on > AS_OF:
-                        continue
-                    pay_no += 1
-                    row = [f"PAY{pay_no:07d}", invoice_id, paid_on.isoformat(), amount,
-                           rng.choice(["bank_transfer", "bank_transfer", "bank_transfer", "cash", "qr"])]
-                    payment_rows.append(row)
-                    if rng.random() < 0.004:
-                        payment_rows.append(list(row))  # duplicate export
-    write(out / "invoices.csv", ["invoice_id", "unit_id", "billing_month", "fee_type", "amount", "due_date"],
-          invoice_rows)
-    write(out / "payments.csv", ["payment_id", "invoice_id", "payment_date", "amount", "method"], payment_rows)
+    proj_bill = {}
+    for code, u in units.items():
+        b = proj_bill.setdefault(u["pid"], {"RM.AP": 0, "RPa.CA": 0, "RPa.MO": 0, "units": 0})
+        b["RM.AP"] += money(u["area"] * fee_rate[u["pid"]])
+        b["RPa.CA"] += u["cars"] * CAR_FEE
+        b["RPa.MO"] += u["motos"] * MOTO_FEE
+        b["units"] += 1
 
-    # Budgets: one wide row per project, year and account ----------------
-    units_per_project = {p[0]: r[5] for p, r in zip(PROJECTS, project_rows)}
-    expense_base = {  # monthly amount per apartment, VND
-        "E200": 520_000, "E210": 330_000, "E220": 220_000, "E230": 45_000, "E300": 180_000,
-        "E310": 35_000, "E400": 80_000, "E410": 30_000, "E420": 55_000, "E500": 25_000,
-    }
-    budget_rows = []
-    budget_lookup = {}
-    for year in YEARS:
-        inflation = 1.0 if year == 2025 else 1.05
-        for pid, *_ in PROJECTS:
-            n = units_per_project[pid]
-            for code, _name, typ, _grp in ACCOUNTS:
-                monthly = []
-                for mo in range(1, 13):
-                    if typ == "revenue":
-                        billed = project_revenue.get((pid, 2025, mo, code), 0)
-                        base = billed if billed else (n * 60_000 if code == "R190" else 0)
-                        if code == "R190":
-                            base = n * 8_000
-                        amt = base * inflation
-                    elif code == "E200":
-                        amt = n * expense_base[code] * inflation * (2.0 if mo == 1 else 1.0)  # Tet bonus
-                    elif code == "E510":
-                        amt = (n * 40_000 if mo in (1, 6, 9, 12) else 0) * inflation
-                    elif code == "E600":
-                        amt = (n * 150_000 if mo in (3, 8) else 0) * inflation
-                    else:
-                        seasonal = 1.25 if code == "E300" and mo in (4, 5, 6) else 1.0
-                        amt = n * expense_base[code] * inflation * seasonal
-                    amt = round(amt, -4)
-                    monthly.append(amt)
-                    budget_lookup[(pid, year, mo, code)] = amt
-                budget_rows.append([f"BUD-{year}-{pid}-{code}", pid, year, messy(code, rng),
-                                    rng.choice(["Approved", "approved", "Approved "])] + monthly)
-    write(out / "budget_lines.csv",
-          ["budget_id", "project_id", "fiscal_year", "account_code", "status"] + [f"m{m:02d}" for m in range(1, 13)],
+    # Budgets: one row per building, year and leaf code, months in t1..t12 ------
+    budget_rows, budget_index, bno = [], {}, 0
+    weights = {c: w for c, _, _, _, _, w, _ in LEAVES if w is not None}
+    exp_weight = sum(w for c, w in weights.items() if not c.startswith("R"))
+    leaf_name = {c: n for c, n, *_ in LEAVES}
+    leaf_type = {c: t for c, *_, t in LEAVES}
+    for pid, *_ in PROJECTS:
+        b = proj_bill[pid]
+        billed_month = b["RM.AP"] + b["RPa.CA"] + b["RPa.MO"]
+        for year in YEARS:
+            growth = 1.0 if year == 2025 else 1.04
+            plan = {}
+            for code in ("RM.AP", "RPa.CA", "RPa.MO"):
+                plan[code] = [b[code] * growth * 1.01] * 12
+            # Other revenue (RO, RI) is in the catalog but not budgeted: the hub records no actuals for it.
+            exp_total = billed_month * 0.93 * growth   # plan a surplus of about 8% of billing
+            for code, w in weights.items():
+                if code.startswith("R"):
+                    continue
+                base = exp_total * w / exp_weight
+                if leaf_type[code] == "Yearly":
+                    month = 3 if code == "EMB.AU" else 6
+                    plan[code] = [base * 12 if m == month else 0 for m in range(1, 13)]
+                else:
+                    plan[code] = [base * season(code, m) for m in range(1, 13)]
+            for code, values in plan.items():
+                bno += 1
+                bid = f"BG{bno:05d}"
+                t = [money(v) for v in values]
+                kind = REV if code.startswith("R") else EXP
+                carry = money(rng.uniform(5, 40) * 1e6) if year == 2026 and code.startswith("ER") and rng.random() < 0.3 else ""
+                spent = money(sum(t) * rng.uniform(0.6, 0.95)) if kind == EXP else ""
+                created = datetime(year - 1, 12, rng.randint(1, 20), 9, 0)
+                budget_rows.append([bid, pid, messy(code, rng), leaf_name[code], leaf_type[code], year, *t, carry,
+                                    sum(t), spent, "", rng.choice(["approved", "Approved", "approved "]), kind,
+                                    created.isoformat(sep=" "), "finance.lead"])
+                budget_index[(pid, year, code)] = (bid, t)
+                if rng.random() < 0.04:  # an earlier draft of the same line, never approved
+                    bno += 1
+                    budget_rows.append([f"BG{bno:05d}", pid, code, leaf_name[code], leaf_type[code], year,
+                                        *[money(v * 1.15) for v in t], "", money(sum(t) * 1.15), "", "first draft",
+                                        "draft", kind, (created - timedelta(days=10)).isoformat(sep=" "), "site.manager"])
+                if rng.random() < 0.02:  # a deleted duplicate
+                    bno += 1
+                    budget_rows.append([f"BG{bno:05d}", pid, code, leaf_name[code], leaf_type[code], year,
+                                        *t, "", sum(t), "", "duplicate", "deleted", kind,
+                                        created.isoformat(sep=" "), "finance.lead"])
+    write(out / "budgets.csv",
+          ["id", "project_id", "code", "name", "budget_type", "year", *[f"t{i}" for i in range(1, 13)], "carry",
+           "planned", "spent", "note", "status", "kind", "created_at", "created_by"],
           budget_rows)
 
-    # Spend requests: actual spending, some over budget, some rejected -----
-    spend_rows = []
-    req_no = 0
-    project_bias = {p[0]: rng.uniform(0.9, 1.12) for p in PROJECTS}
-    for year in YEARS:
-        for m in months(year):
-            if m > AS_OF:
+    # Spending requests ----------------------------------------------------
+    spend_rows, sno = [], 0
+    for (pid, year, code), (bid, t) in budget_index.items():
+        if code.startswith("R"):
+            continue
+        for m in range(1, 13):
+            month = date(year, m, 1)
+            if month > AS_OF or t[m - 1] == 0:
                 continue
-            last_day = calendar.monthrange(m.year, m.month)[1]
-            for pid, *_ in PROJECTS:
-                for code, _name, typ, _grp in ACCOUNTS:
-                    if typ != "expense":
-                        continue
-                    budget = budget_lookup[(pid, year, m.month, code)]
-                    if budget == 0 and rng.random() > 0.05:
-                        continue
-                    target = (budget or units_per_project[pid] * 20_000) * project_bias[pid] * rng.uniform(0.82, 1.15)
-                    pieces = 1 if code in ("E200", "E210", "E220", "E300", "E310") else rng.randint(1, 3)
-                    for i in range(pieces):
-                        req_no += 1
-                        amount = round(target / pieces, -3)
-                        req_date = min(date(m.year, m.month, rng.randint(1, last_day)), AS_OF)
-                        roll = rng.random()
-                        if m.year == AS_OF.year and m.month == AS_OF.month and roll < 0.35:
-                            status, approved = "Pending", ""
-                        elif roll < 0.03:
-                            status, approved = "rejected", ""
-                        else:
-                            status = rng.choice(["Approved", "approved", " Approved"])
-                            approved = min(req_date + timedelta(days=rng.randint(0, 5)), AS_OF).isoformat()
-                        spend_rows.append([f"SR{req_no:06d}", pid, messy(code, rng), req_date.isoformat(), amount,
-                                           status, approved, rng.choice(VENDORS[code]),
-                                           f"{dict((a[0], a[1]) for a in ACCOUNTS)[code]} {m:%m/%Y}"])
-    write(out / "spend_requests.csv",
-          ["request_id", "project_id", "account_code", "request_date", "amount", "status", "approved_date",
-           "vendor", "description"], spend_rows)
+            if code == "E#" and rng.random() > 0.15:   # contingency is rarely used
+                continue
+            actual = t[m - 1] * rng.uniform(0.82, 1.1) * (rng.uniform(1.2, 1.6) if rng.random() < 0.05 else 1)
+            parts = rng.choice([1, 1, 2, 3]) if actual > 20e6 else 1
+            recent = (AS_OF - month).days < 40
+            for _ in range(parts):
+                sno += 1
+                status = rng.choices(["Approved", "Pending", "Rejected", "Deleted"],
+                                     [70, 25, 3, 2] if recent else [94, 0, 4, 2])[0]
+                created = datetime(year, m, rng.randint(1, 26), rng.randint(8, 17), rng.choice([0, 15, 30, 45]))
+                if created.date() > AS_OF:
+                    created = datetime(AS_OF.year, AS_OF.month, AS_OF.day, 9, 0)
+                vendor = rng.choice(VENDORS.get(code.split(".")[0], ["Various"]))
+                spend_rows.append([f"SP{sno:06d}", pid, bid, messy(code, rng), f"{vendor} - {leaf_name[code]}",
+                                   month.strftime("%Y-%m"), money(actual / parts), rng.choice([status, status.lower()]),
+                                   f"{leaf_name[code]} {m:02d}/{year}", created.isoformat(sep=" "), "site.manager"])
+    write(out / "spends.csv",
+          ["id", "project_id", "budget_id", "code", "name", "month", "amount", "status", "detail",
+           "created_at", "created_by"],
+          spend_rows)
+
+    # Debts (unit x fee month), their fee lines and the monthly roll-forward --------
+    debt_rows, fee_rows, dno, fno = [], [], 0, 0
+    paid_in = {}        # (pid, pay month, fee month) -> amount collected
+    receivable_by = {}  # (pid, fee month) -> billed
+    last_month = date(AS_OF.year, AS_OF.month, 1)
+    for code, u in units.items():
+        pid, payer = u["pid"], u["payer"]
+        for month in months(date(YEARS[0], 1, 1), last_month):
+            fees = [(FEE_MGMT, money(u["area"] * fee_rate[pid] * (1.04 if month.year == 2026 else 1.0)))]
+            if u["cars"]:
+                fees.append((FEE_CAR, u["cars"] * CAR_FEE))
+            fees.append((FEE_MOTO, u["motos"] * MOTO_FEE))
+            receivable = sum(a for _, a in fees)
+            receivable_by[(pid, month)] = receivable_by.get((pid, month), 0) + receivable
+            # Prepayers pay a quarter in advance; most pay within 0-3 months; slow payers late; a few never.
+            if u["prepay"]:
+                lag = -((month.month - 1) % 3)
+            elif payer < 0.04:
+                lag = None
+            elif payer < 0.12:
+                lag = rng.choice([3, 4, 6, 9, None])
+            else:
+                lag = rng.choices([0, 1, 2, 3], [55, 30, 10, 5])[0]
+            pay_month = add_months(month, lag) if lag is not None else None
+            if pay_month and pay_month == last_month and lag >= 0 and rng.random() < 0.5:
+                pay_month = None                         # this month's payment not received yet
+            collected = receivable if pay_month and pay_month <= last_month else 0
+            if collected:
+                key = (pid, pay_month, month)
+                paid_in[key] = paid_in.get(key, 0) + collected
+            dno += 1
+            did = f"DB{dno:07d}"
+            debt_rows.append([did, pid, messy(code, rng), f"Unit {code[4:]}", month.strftime("%Y-%m"),
+                              receivable, collected if collected or rng.random() > 0.1 else "", receivable - collected,
+                              "true" if (lag is not None and lag < 0) else "false", "false", "import",
+                              f"debt_{pid.lower()}_{month:%Y%m}.xlsx", f"{month:%Y-%m}-20 10:00:00"])
+            lines = []
+            for pos, (fee_name, amount) in enumerate(fees, start=1):
+                fno += 1
+                lines.append([f"DF{fno:08d}", did, pid, month.strftime("%Y-%m"), fee_name, pos, amount,
+                              money(collected * amount / receivable), 0])
+            lines[0][7] = collected - sum(line[7] for line in lines[1:])   # lines add up to the debt exactly
+            for line in lines:
+                line[8] = line[6] - line[7]
+            fee_rows.extend(lines)
+            if rng.random() < 0.01:  # the unit-month imported twice; the older copy is soft-deleted
+                dno += 1
+                debt_rows.append([f"DB{dno:07d}", pid, code, f"Unit {code[4:]}", month.strftime("%Y-%m"),
+                                  receivable, 0, receivable, "false", "true", "import",
+                                  f"debt_{pid.lower()}_{month:%Y%m}_old.xlsx", f"{month:%Y-%m}-18 10:00:00"])
+    write(out / "debts.csv",
+          ["id", "project_id", "unit_code", "unit_name", "fee_month", "receivable", "collected", "remaining",
+           "prepaid", "removed", "source", "source_file", "created_at"],
+          debt_rows)
+    write(out / "debt_fees.csv",
+          ["id", "debt_id", "project_id", "fee_month", "fee_name", "position", "receivable", "collected", "remaining"],
+          fee_rows)
+
+    period_rows = []
+    for pid, *_ in PROJECTS:
+        opening = 0
+        for month in months(date(YEARS[0], 1, 1), last_month):
+            receivable = receivable_by.get((pid, month), 0)
+            collected_in_month = sum(a for (p, pm, fm), a in paid_in.items() if p == pid and pm == month and fm <= month)
+            prepaid_applied = sum(a for (p, pm, fm), a in paid_in.items() if p == pid and fm == month and pm < month)
+            remaining = opening + receivable - collected_in_month - prepaid_applied
+            period_rows.append([pid, month.strftime("%Y-%m"), opening, receivable, collected_in_month,
+                                prepaid_applied, remaining])
+            opening = remaining
+    write(out / "fee_periods.csv",
+          ["project_id", "fee_month", "opening", "receivable", "collected_in_month", "prepaid_applied", "remaining"],
+          period_rows)
+
+    # Cash-flow forecast by group code, Jan 2026 - Jun 2027 ------------------
+    agg = {}
+    for (pid, year, code), (_, t) in budget_index.items():
+        if year != 2026:
+            continue
+        group = code.split(".")[0]
+        for month in months(date(2026, 1, 1), FORECAST_TO):
+            value = t[month.month - 1] * (1.04 if month.year == 2027 else 1.0)
+            if code.startswith("R"):
+                value *= rng.uniform(0.9, 0.98)      # expected collections run below billing
+            key = (pid, month.year, month.month, group)
+            agg[key] = agg.get(key, 0) + money(value)
+    write(out / "cashflow_forecast.csv", ["project_id", "year", "month", "code", "amount"],
+          [[*k, v] for k, v in sorted(agg.items())])
 
 
 if __name__ == "__main__":
