@@ -37,7 +37,3 @@ relationship 7b44985f-e775-8571-6c70-56fdbe9bd423
 relationship 98b3b294-3143-ee6e-5c24-a40c2ba02056
 	fromColumn: 'Fee Lines'.'Debt ID'
 	toColumn: Receivables.'Debt ID'
-
-relationship 7441a6c6-0c35-9e7e-eceb-06bd31de7c91
-	fromColumn: 'Fee Lines'.Code
-	toColumn: 'Budget Code'.Code

@@ -44,6 +44,14 @@ table 'Fee Lines'
 
 		annotation SummarizationSetBy = User
 
+	column Fee
+		dataType: string
+		lineageTag: ab539acf-e57c-1e0f-dc8b-ae54e6f0d34e
+		summarizeBy: none
+		sourceColumn: Fee
+
+		annotation SummarizationSetBy = User
+
 	partition 'Fee Lines' = m
 		mode: import
 		source =
@@ -52,7 +60,8 @@ table 'Fee Lines'
 					Headers = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
 					Selected = Table.SelectColumns(Headers, {"debt_fee_id", "debt_id", "budget_code", "remaining"}),
 					Typed = Table.TransformColumnTypes(Selected, {{"debt_fee_id", type text}, {"debt_id", type text}, {"budget_code", type text}, {"remaining", type number}}, "en-US"),
-					Renamed = Table.RenameColumns(Typed, {{"debt_fee_id", "Fee Line ID"}, {"debt_id", "Debt ID"}, {"budget_code", "Code"}, {"remaining", "Fee Remaining Value"}})
+					Added0 = Table.AddColumn(Typed, "Fee", each if [budget_code] = "RM.AP" then "Management fee" else if [budget_code] = "RPA.CA" then "Car parking" else "Motorbike parking", type text),
+					Renamed = Table.RenameColumns(Added0, {{"debt_fee_id", "Fee Line ID"}, {"debt_id", "Debt ID"}, {"budget_code", "Code"}, {"remaining", "Fee Remaining Value"}})
 				in
 					Renamed
 

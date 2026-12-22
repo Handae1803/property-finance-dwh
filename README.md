@@ -163,7 +163,6 @@ erDiagram
     Date ||--o{ Receivables : "Fee Month"
     Date ||--o{ "Fee Periods" : "Fee Month"
     Receivables ||--o{ "Fee Lines" : "Debt ID"
-    "Budget Code" ||--o{ "Fee Lines" : Code
 ```
 
 Six pages on a 1600 × 900 canvas, each with a year and a building slicer. Cards show amounts in billions with two decimals; tables show VND millions.

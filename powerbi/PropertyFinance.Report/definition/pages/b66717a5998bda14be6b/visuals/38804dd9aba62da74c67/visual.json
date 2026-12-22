@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Budget Code"
+                      "Entity": "Fee Lines"
                     }
                   },
-                  "Property": "Item"
+                  "Property": "Fee"
                 }
               },
-              "queryRef": "Budget Code.Item",
-              "nativeQueryRef": "Item",
+              "queryRef": "Fee Lines.Fee",
+              "nativeQueryRef": "Fee",
               "active": true
             }
           ]
